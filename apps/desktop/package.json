@@ -1,9 +1,8 @@
 {
   "name": "@cardmirror/desktop",
-  "version": "1.18.2",
-  "description": "Ledger — LD flowing + evidence editor (desktop)",
-  "author": "Anthony Trufanov",
-  "homepage": "https://github.com/ant981228/cardmirror",
+  "version": "0.1.0",
+  "description": "Ledger — LD flowing + evidence editor, built on CardMirror (desktop)",
+  "author": "Armaan Motwani",
   "private": true,
   "type": "commonjs",
   "main": "dist/main.js",
@@ -20,8 +19,8 @@
     "dist": "npm run fetch:koffi-cross && npm run build:native && npm run build:renderer && npm run build:main && npm run build:service && electron-builder",
     "release": "npm run fetch:koffi-cross && npm run build:native && npm run build:renderer && npm run build:main && npm run build:service && electron-builder --publish always",
     "fetch:koffi-cross": "bash scripts/fetch-koffi-cross.sh",
-    "pack:lite": "node scripts/inject-lite-build.cjs 1 && VITE_LITE=1 npm run pack -- -c.productName=\"CardMirror Lite\" -c.appId=com.cardmirror.lite -c.executableName=\"CardMirror Lite\"; node scripts/inject-lite-build.cjs 0",
-    "dist:lite": "node scripts/inject-lite-build.cjs 1 && VITE_LITE=1 npm run dist -- -c.appId=com.cardmirror.lite -c.productName=\"CardMirror Lite\" -c.mac.artifactName=\"CardMirror-Lite-${version}-${arch}.${ext}\" -c.win.artifactName=\"CardMirror-Lite-Setup-${version}.${ext}\" -c.linux.artifactName=\"cardmirror-lite-${version}.${ext}\" -c.executableName=\"CardMirror Lite\" -c.linux.executableName=cardmirror-lite; node scripts/inject-lite-build.cjs 0"
+    "pack:lite": "node scripts/inject-lite-build.cjs 1 && VITE_LITE=1 npm run pack -- -c.productName=\"Ledger Lite\" -c.appId=com.ledgerflow.lite -c.executableName=\"Ledger Lite\"; node scripts/inject-lite-build.cjs 0",
+    "dist:lite": "node scripts/inject-lite-build.cjs 1 && VITE_LITE=1 npm run dist -- -c.appId=com.ledgerflow.lite -c.productName=\"Ledger Lite\" -c.mac.artifactName=\"Ledger-Lite-${version}-mac.${ext}\" -c.win.artifactName=\"Ledger-Lite-Setup-${version}.${ext}\" -c.linux.artifactName=\"ledger-lite-${version}.${ext}\" -c.executableName=\"Ledger Lite\" -c.linux.executableName=ledger-lite; node scripts/inject-lite-build.cjs 0"
   },
   "build": {
     "appId": "com.ledgerflow.app",
@@ -50,10 +49,6 @@
         ]
       },
       {
-        "from": "resources/new-template.cmir",
-        "to": "new-template.cmir"
-      },
-      {
         "from": "resources/native",
         "to": "native"
       },
@@ -80,12 +75,6 @@
         "name": "Ledger Round",
         "description": "Ledger round (flow + speech docs)",
         "role": "Editor"
-      },
-      {
-        "ext": "cmir",
-        "name": "Ledger Document",
-        "description": "Ledger native document",
-        "role": "Editor"
       }
     ],
     "mac": {
@@ -111,7 +100,8 @@
       "hardenedRuntime": true,
       "entitlements": "build/entitlements.mac.plist",
       "entitlementsInherit": "build/entitlements.mac.plist",
-      "x64ArchFiles": "**/node_modules/@koromix/**"
+      "x64ArchFiles": "**/node_modules/@koromix/**",
+      "artifactName": "Ledger-${version}-mac.${ext}"
     },
     "win": {
       "target": [
@@ -121,11 +111,12 @@
             "x64"
           ]
         }
-      ]
+      ],
+      "artifactName": "Ledger-Setup-${version}.${ext}"
     },
     "linux": {
       "category": "Office",
-      "maintainer": "Anthony Trufanov <ant981228@gmail.com>",
+      "maintainer": "Armaan Motwani",
       "target": [
         {
           "target": "AppImage",
@@ -159,7 +150,14 @@
         "libxcrypt-compat"
       ]
     },
-    "afterSign": "scripts/sign-mac.js"
+    "afterSign": "scripts/sign-mac.js",
+    "copyright": "Ledger by Armaan Motwani. Built on CardMirror, Copyright (c) 2026 Anthony Trufanov (PolyForm Noncommercial 1.0.0).",
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "Ledger",
+      "uninstallDisplayName": "Ledger"
+    }
   },
   "dependencies": {
     "electron-updater": "^6.8.3",

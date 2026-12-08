@@ -3,16 +3,11 @@
 ; ${buildResources}/installer.nsh — i.e. this file — when building the
 ; NSIS target, and recognizes the customInstall / customUnInstall macros.
 ;
-; TWO jobs live here:
+; Ledger: .cmir belongs to CardMirror, so this installer adds no
+; "New > Document" entry and never claims .cmir (both apps can be
+; installed side by side). Its one job:
 ;
-; 1. "New > CardMirror Document" in Explorer's right-click menu via the
-;    classic ShellNew mechanism: a registry value under .cmir points
-;    Explorer at a template file the installer ships (extraResources →
-;    $INSTDIR\resources\new-template.cmir; regenerate with
-;    `npm run gen:new-template`). The submenu label is the .cmir
-;    association's friendly name ("CardMirror Document").
-;
-; 2. The .docx association, done RIGHT. electron-builder's
+; The .docx association, done RIGHT. electron-builder's
 ;    fileAssociations mechanism (which .docx used through v1.4.0)
 ;    overwrites the extension's DEFAULT ProgId — and Explorer only
 ;    shows a ShellNew ("New > …") entry belonging to the CURRENT
@@ -23,9 +18,9 @@
 ;    association's display name), and uninstall deleted the class
 ;    without restoring the default — leaving .docx pointing at a key
 ;    that no longer exists. So .docx is now registered by hand:
-;      - a properly-namespaced class, CardMirror.docx;
+;      - a properly-namespaced class, Ledger.docx;
 ;      - listed under .docx\OpenWithProgids ONLY. The extension's
-;        default value is NEVER written: CardMirror appears in
+;        default value is NEVER written: Ledger appears in
 ;        "Open with" and the Windows default-apps UI, Word keeps its
 ;        ProgId, its New-menu entry, and its double-click default.
 ;      - a HEALING pass for machines the old installers broke: if
@@ -49,16 +44,13 @@
 !include "LogicLib.nsh"
 
 !macro customInstall
-  ; ── 1. New > CardMirror Document ──
-  WriteRegStr SHCTX "Software\Classes\.cmir\ShellNew" "FileName" "$INSTDIR\resources\new-template.cmir"
-
-  ; ── 2. .docx: Open-With only, never the default ──
-  WriteRegStr SHCTX "Software\Classes\CardMirror.docx" "" "Microsoft Word document"
-  WriteRegStr SHCTX "Software\Classes\CardMirror.docx\DefaultIcon" "" "$INSTDIR\resources\docx.ico"
-  WriteRegStr SHCTX "Software\Classes\CardMirror.docx\shell" "" "open"
-  WriteRegStr SHCTX "Software\Classes\CardMirror.docx\shell\open" "" "Open with CardMirror"
-  WriteRegStr SHCTX "Software\Classes\CardMirror.docx\shell\open\command" "" `"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "%1"`
-  WriteRegNone SHCTX "Software\Classes\.docx\OpenWithProgids" "CardMirror.docx"
+  ; ── .docx: Open-With only, never the default ──
+  WriteRegStr SHCTX "Software\Classes\Ledger.docx" "" "Microsoft Word document"
+  WriteRegStr SHCTX "Software\Classes\Ledger.docx\DefaultIcon" "" "$INSTDIR\resources\docx.ico"
+  WriteRegStr SHCTX "Software\Classes\Ledger.docx\shell" "" "open"
+  WriteRegStr SHCTX "Software\Classes\Ledger.docx\shell\open" "" "Open with Ledger"
+  WriteRegStr SHCTX "Software\Classes\Ledger.docx\shell\open\command" "" `"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "%1"`
+  WriteRegNone SHCTX "Software\Classes\.docx\OpenWithProgids" "Ledger.docx"
 
   ; Healing: only ever touches OUR old breakage ("Word Document" is the
   ; class name v1.4.0-and-earlier installers stamped; Word's own ProgIds
@@ -81,15 +73,14 @@
 !macroend
 
 !macro customUnInstall
-  DeleteRegKey SHCTX "Software\Classes\.cmir\ShellNew"
 
-  DeleteRegValue SHCTX "Software\Classes\.docx\OpenWithProgids" "CardMirror.docx"
-  DeleteRegKey SHCTX "Software\Classes\CardMirror.docx"
+  DeleteRegValue SHCTX "Software\Classes\.docx\OpenWithProgids" "Ledger.docx"
+  DeleteRegKey SHCTX "Software\Classes\Ledger.docx"
   ; Same healing as install: never leave .docx pointing at a class of
   ; ours (current or legacy) that this uninstall just removed.
   ReadRegStr $0 SHCTX "Software\Classes\.docx" ""
   ${If} $0 == "Word Document"
-  ${OrIf} $0 == "CardMirror.docx"
+  ${OrIf} $0 == "Ledger.docx"
     ClearErrors
     ReadRegStr $1 HKCR "Word.Document.12" ""
     ${If} ${Errors}

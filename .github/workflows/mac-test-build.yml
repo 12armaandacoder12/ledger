@@ -70,7 +70,7 @@ jobs:
       - name: Upload macOS dmg artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: cardmirror-mac-dmg
+          name: ledger-mac-dmg
           path: apps/desktop/release/*.dmg
           if-no-files-found: error
           retention-days: 14
