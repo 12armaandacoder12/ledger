@@ -83,7 +83,7 @@ export const documentIo: DocumentIo = {
   warnIfSlow: (work, filename) => warnIfSlow(work, filename),
   docxOptions: () => ({
     defaultFont: settings.get('bodyFont'),
-    generator: { application: 'CardMirror', version: appVersion },
+    generator: { application: 'Ledger', version: appVersion },
   }),
   isChangedOnDisk: (err) => isFileChangedOnDiskError(err),
 };

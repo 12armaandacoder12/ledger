@@ -837,7 +837,7 @@ async function handleRequest(
         ok: false,
         error: 'unidentified',
         message:
-          'This CardMirror requires apps to identify themselves with an X-App-Id header. Update the sending app.',
+          'This Ledger requires apps to identify themselves with an X-App-Id header. Update the sending app.',
       });
       return;
     }
@@ -896,7 +896,7 @@ async function handleRequest(
         ok: false,
         error: 'unidentified',
         message:
-          'This CardMirror requires apps to identify themselves with an X-App-Id header. Update the sending app.',
+          'This Ledger requires apps to identify themselves with an X-App-Id header. Update the sending app.',
       });
       return;
     }
@@ -991,7 +991,7 @@ async function handleRequest(
         ok: false,
         error: 'unidentified',
         message:
-          'This CardMirror requires apps to identify themselves with an X-App-Id header. Update the sending app.',
+          'This Ledger requires apps to identify themselves with an X-App-Id header. Update the sending app.',
       });
       return;
     }
@@ -1087,7 +1087,7 @@ async function handleRequest(
         ok: false,
         error: 'unidentified',
         message:
-          'This CardMirror requires apps to identify themselves with an X-App-Id header. Update the sending app.',
+          'This Ledger requires apps to identify themselves with an X-App-Id header. Update the sending app.',
       });
       return;
     }
@@ -1188,7 +1188,7 @@ async function handleRequest(
         ok: false,
         error: 'unidentified',
         message:
-          'This CardMirror requires apps to identify themselves with an X-App-Id header. Update the sending app.',
+          'This Ledger requires apps to identify themselves with an X-App-Id header. Update the sending app.',
       });
       return;
     }

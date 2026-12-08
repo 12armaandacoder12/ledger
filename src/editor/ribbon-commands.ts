@@ -4704,6 +4704,15 @@ export type RibbonCommandId =
   | 'saveWorkspace'
   | 'reopenWorkspace'
   | 'arrangeWindows'
+  | 'ledgerToggleFlow'
+  | 'ledgerFocusFlow'
+  | 'ledgerSendToFlow'
+  | 'ledgerFlowDocToColumn'
+  | 'ledgerNewRound'
+  | 'ledgerSaveRound'
+  | 'ledgerOpenRound'
+  | 'ledgerShowDrops'
+  | 'ledgerToggleFlowLayout'
   | WindowPlaceCommandId
   | 'toggleCommentsVisible'
   | 'addCommentToSelection'
@@ -4996,6 +5005,15 @@ export const RIBBON_COMMAND_IDS: RibbonCommandId[] = [
   'saveWorkspace',
   'reopenWorkspace',
   'arrangeWindows',
+  'ledgerToggleFlow',
+  'ledgerFocusFlow',
+  'ledgerSendToFlow',
+  'ledgerFlowDocToColumn',
+  'ledgerNewRound',
+  'ledgerSaveRound',
+  'ledgerOpenRound',
+  'ledgerShowDrops',
+  'ledgerToggleFlowLayout',
   ...WINDOW_PLACE_COMMAND_IDS,
   'toggleCommentsVisible',
   'addCommentToSelection',
@@ -5231,6 +5249,15 @@ export const RIBBON_COMMAND_LABELS: Record<RibbonCommandId, string> = {
   saveWorkspace: 'Save Workspace',
   reopenWorkspace: 'Reopen Last Workspace',
   arrangeWindows: 'Arrange Windows',
+  ledgerToggleFlow: 'Show/Hide Flow',
+  ledgerFocusFlow: 'Switch Between Flow and Doc',
+  ledgerSendToFlow: 'Send to Flow',
+  ledgerFlowDocToColumn: 'Flow Whole Doc into Column',
+  ledgerNewRound: 'New Round',
+  ledgerSaveRound: 'Save Round',
+  ledgerOpenRound: 'Open Round',
+  ledgerShowDrops: 'Show Drops',
+  ledgerToggleFlowLayout: 'Switch Flow Layout (Tabs / One Sheet)',
   ...WINDOW_PLACE_LABELS,
   toggleCommentsVisible: 'Show / Hide Comments',
   addCommentToSelection: 'Add Comment to Selection',
@@ -5469,6 +5496,15 @@ export const RIBBON_COMMAND_ALIASES: Partial<Record<RibbonCommandId, readonly st
   openContainingFolder: ['reveal in finder', 'show in folder', 'show in explorer', 'reveal file', 'file location', 'containing folder'],
   saveWorkspace: ['save session', 'save open documents', 'remember open documents', 'save tabs'],
   reopenWorkspace: ['restore session', 'reopen session', 'open previous session', 'reopen last session', 'restore workspace', 'reopen documents', 'reopen tabs'],
+  ledgerToggleFlow: ['flow pane', 'flowing', 'toggle flow', 'hide flow'],
+  ledgerFocusFlow: ['focus flow', 'jump to flow', 'go to flow'],
+  ledgerSendToFlow: ['flow this', 'add to flow', 'flow card', 'flow tag'],
+  ledgerFlowDocToColumn: ['preflow', 'pre-flow', 'flow opponent doc', 'flow speech doc'],
+  ledgerNewRound: ['new flow', 'start round', 'new debate'],
+  ledgerSaveRound: ['save flow', 'save debate', 'save round file'],
+  ledgerOpenRound: ['open flow', 'load round', 'load flow'],
+  ledgerShowDrops: ['dropped arguments', 'unanswered', 'drops'],
+  ledgerToggleFlowLayout: ['one big sheet', 'sheets per position', 'flow layout'],
   arrangeWindows: ['window arranger', 'arrange for speech', 'tile windows', 'speech doc side by side', 'split screen', 'organize windows'],
   ...WINDOW_PLACE_ALIASES,
   toggleAutosave: ['enable autosave', 'disable autosave', 'turn on autosave', 'turn off autosave'],
@@ -5677,6 +5713,15 @@ export const DEFAULT_RIBBON_KEYS: Record<RibbonCommandId, string | string[]> = {
   saveWorkspace: '',
   reopenWorkspace: '',
   arrangeWindows: '',
+  ledgerToggleFlow: 'Mod-Shift-l',
+  ledgerFocusFlow: 'Mod-e',
+  ledgerSendToFlow: 'Mod-Alt-`',
+  ledgerFlowDocToColumn: '',
+  ledgerNewRound: '',
+  ledgerSaveRound: 'Mod-Alt-Shift-s',
+  ledgerOpenRound: '',
+  ledgerShowDrops: '',
+  ledgerToggleFlowLayout: '',
   // Move / Snap Window: unbound too — the OS usually owns Win+Arrow and
   // Ctrl+Fn+Arrow, so users pick chords that fit their platform.
   ...WINDOW_PLACE_DEFAULT_KEYS,
@@ -5977,6 +6022,15 @@ export interface RibbonContext {
   /** Arrange Windows: speech doc on one side, everything else on the
    *  other (three-pane: into slots). Desktop only. */
   arrangeWindows: () => void;
+  ledgerToggleFlow: () => void;
+  ledgerFocusFlow: () => void;
+  ledgerSendToFlow: () => void;
+  ledgerFlowDocToColumn: () => void;
+  ledgerNewRound: () => void;
+  ledgerSaveRound: () => void;
+  ledgerOpenRound: () => void;
+  ledgerShowDrops: () => void;
+  ledgerToggleFlowLayout: () => void;
   /** Move / Snap Window: place THIS OS window on its display (desktop
    *  only; acts on the window in the three-pane workspace too). One
    *  hook for all 23 commands — the request says which. */
@@ -6222,6 +6276,15 @@ const DEFAULT_RIBBON_CONTEXT: RibbonContext = {
   saveWorkspace: () => {},
   reopenWorkspace: () => {},
   arrangeWindows: () => {},
+  ledgerToggleFlow: () => {},
+  ledgerFocusFlow: () => {},
+  ledgerSendToFlow: () => {},
+  ledgerFlowDocToColumn: () => {},
+  ledgerNewRound: () => {},
+  ledgerSaveRound: () => {},
+  ledgerOpenRound: () => {},
+  ledgerShowDrops: () => {},
+  ledgerToggleFlowLayout: () => {},
   placeWindow: () => {},
   openShortcutsReference: () => {},
   toggleCommentsVisible: () => {},
@@ -6532,6 +6595,60 @@ function commandFor(id: RibbonCommandId, ctx: RibbonContext): Command {
       return (_state, dispatch) => {
         if (!dispatch) return true;
         ctx.reopenWorkspace();
+        return true;
+      };
+    case 'ledgerToggleFlow':
+      return (_state, dispatch) => {
+        if (!dispatch) return true;
+        ctx.ledgerToggleFlow();
+        return true;
+      };
+    case 'ledgerFocusFlow':
+      return (_state, dispatch) => {
+        if (!dispatch) return true;
+        ctx.ledgerFocusFlow();
+        return true;
+      };
+    case 'ledgerSendToFlow':
+      return (_state, dispatch) => {
+        if (!dispatch) return true;
+        ctx.ledgerSendToFlow();
+        return true;
+      };
+    case 'ledgerFlowDocToColumn':
+      return (_state, dispatch) => {
+        if (!dispatch) return true;
+        ctx.ledgerFlowDocToColumn();
+        return true;
+      };
+    case 'ledgerNewRound':
+      return (_state, dispatch) => {
+        if (!dispatch) return true;
+        ctx.ledgerNewRound();
+        return true;
+      };
+    case 'ledgerSaveRound':
+      return (_state, dispatch) => {
+        if (!dispatch) return true;
+        ctx.ledgerSaveRound();
+        return true;
+      };
+    case 'ledgerOpenRound':
+      return (_state, dispatch) => {
+        if (!dispatch) return true;
+        ctx.ledgerOpenRound();
+        return true;
+      };
+    case 'ledgerShowDrops':
+      return (_state, dispatch) => {
+        if (!dispatch) return true;
+        ctx.ledgerShowDrops();
+        return true;
+      };
+    case 'ledgerToggleFlowLayout':
+      return (_state, dispatch) => {
+        if (!dispatch) return true;
+        ctx.ledgerToggleFlowLayout();
         return true;
       };
     case 'arrangeWindows':

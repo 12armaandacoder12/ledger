@@ -204,8 +204,8 @@ app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 // pull the dump from there manually and attach it to a bug report.
 // No telemetry, no remote endpoint, no third-party SDK.
 crashReporter.start({
-  productName: 'CardMirror',
-  companyName: 'CardMirror',
+  productName: 'Ledger',
+  companyName: 'Ledger',
   submitURL: '',
   uploadToServer: false,
 });
@@ -517,7 +517,7 @@ function createWindow(initialDoc?: InitialDocPayload): BrowserWindow {
     // degradation from there.
     minWidth: 0,
     minHeight: 0,
-    title: 'CardMirror',
+    title: 'Ledger',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -591,9 +591,9 @@ function createWindow(initialDoc?: InitialDocPayload): BrowserWindow {
     recentReloads.push(now);
     if (recentReloads.length > 3) {
       dialog.showErrorBox(
-        'CardMirror kept crashing',
+        'Ledger kept crashing',
         'The editor window crashed several times in a row. Your unsaved work is preserved ' +
-          'in the recovery journal — please quit and reopen CardMirror.',
+          'in the recovery journal — please quit and reopen Ledger.',
       );
       return;
     }
@@ -644,7 +644,7 @@ function createWindow(initialDoc?: InitialDocPayload): BrowserWindow {
         type: 'warning',
         message: 'This window has stopped responding.',
         detail:
-          'CardMirror can keep waiting, or restart this window. Restarting reloads the ' +
+          'Ledger can keep waiting, or restart this window. Restarting reloads the ' +
           'document and restores unsaved work from the recovery journal. Your other ' +
           'windows are not affected.',
         buttons: ['Wait', 'Restart Window', 'Close Window'],
@@ -823,6 +823,8 @@ ipcMain.handle('host:toggle-devtools', (event) => {
  *  do the same. */
 ipcMain.handle('host:check-for-updates', async () => {
   if (!app.isPackaged) return { status: 'dev' };
+  // Ledger: no update feed yet (we don't publish to the upstream releases).
+  if (!LEDGER_UPDATES_ENABLED) return { status: 'latest' as const };
   return new Promise<{ status: 'latest' | 'updating' | 'error'; message?: string }>((resolve) => {
     const offNotAvailable = (): void => {
       autoUpdater.removeListener('update-not-available', notAvailable);
@@ -2069,7 +2071,7 @@ ipcMain.handle('host:pick-history-file', async (event) => {
   const win = BrowserWindow.fromWebContents(event.sender);
   const result = await dialog.showOpenDialog(win ?? BrowserWindow.getAllWindows()[0]!, {
     defaultPath: journalsDir(),
-    filters: [{ name: 'CardMirror session history', extensions: ['cmir-history'] }],
+    filters: [{ name: 'Ledger session history', extensions: ['cmir-history'] }],
     properties: ['openFile'],
   });
   return result.canceled || result.filePaths.length === 0 ? null : result.filePaths[0]!;
@@ -3394,6 +3396,11 @@ ipcMain.handle(
 
 // ─── Auto-update ───────────────────────────────────────────────────
 //
+// Ledger: updates are off until Ledger has its own release feed. The
+// upstream feed would install upstream builds over Ledger.
+const LEDGER_UPDATES_ENABLED = false;
+
+//
 // electron-updater reads `app-update.yml` from inside the packaged
 // app — electron-builder emits it as part of the release build with
 // the GitHub Releases provider configured. In development (no
@@ -3461,7 +3468,7 @@ function showUpdateAvailableDialog(info: { version: string }): void {
       defaultId: 0,
       cancelId: macManual ? 1 : 0,
       title: 'Update available',
-      message: `CardMirror ${info.version} is available.`,
+      message: `Ledger ${info.version} is available.`,
       detail: macManual
         ? "Open the release page to download the new .dmg and reinstall — this install can't update itself automatically."
         : 'Downloading in the background. When it finishes, a chip appears in the status bar — click it to restart into the update.',
@@ -3496,6 +3503,7 @@ interface UpdateCheckOpts {
  *  auto-launch path is a complete no-op in dev. */
 function runUpdateCheck(opts: UpdateCheckOpts): void {
   if (LITE_BUILD) return; // Lite never contacts the update host
+  if (!LEDGER_UPDATES_ENABLED) return; // Ledger: never contact upstream's release feed
   if (!app.isPackaged) {
     if (opts.alertOnLatest) {
       const win = dialogParentWindow();
@@ -3530,7 +3538,7 @@ function runUpdateCheck(opts: UpdateCheckOpts): void {
       type: 'info',
       title: 'No updates',
       message: "You're on the latest version.",
-      detail: `CardMirror ${app.getVersion()}`,
+      detail: `Ledger ${app.getVersion()}`,
     });
   };
 
@@ -3774,7 +3782,7 @@ function openTimerWindow(popoutOpts?: TimerPopoutOpts): void {
     skipTaskbar: true,
     alwaysOnTop: true,
     show: false,
-    title: 'Timer — CardMirror',
+    title: 'Timer — Ledger',
     webPreferences: {
       // Minimal dedicated preload: exposes ONLY a resize call (see
       // timer-popout-preload.ts). Everything else the pop-out does

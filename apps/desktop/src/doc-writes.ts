@@ -432,7 +432,7 @@ export function saveExistingDoc(
           }
         }
         if (!identicalContent) {
-          throw changedOnDiskError(filePath, 'changed on disk after CardMirror last read or wrote it');
+          throw changedOnDiskError(filePath, 'changed on disk after Ledger last read or wrote it');
         }
       }
     }
@@ -442,7 +442,7 @@ export function saveExistingDoc(
       if (opts?.force) return;
       const again = await fs.stat(filePath);
       if (again.mtimeMs !== st.mtimeMs || again.size !== st.size) {
-        throw changedOnDiskError(filePath, 'changed on disk while CardMirror was writing it');
+        throw changedOnDiskError(filePath, 'changed on disk while Ledger was writing it');
       }
     });
     await recordDiskStateFromDisk(filePath, buf);

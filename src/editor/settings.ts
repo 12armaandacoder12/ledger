@@ -1161,6 +1161,8 @@ export interface Settings {
   /** Three-pane: New Speech Document skips the slot picker and opens
    *  in the slot on the Arrange Windows speech side. Off by default. */
   newSpeechDocInSpeechSlot: boolean;
+  /** Ledger: flow layout. false = one tab per position, true = one big sheet. */
+  ledgerFlowSingleSheet: boolean;
   /** Three-pane: the first document opened (or created with New) in the
    *  speech-side slot while no speech doc is marked gets marked as the
    *  speech doc. Off by default. */
@@ -2026,7 +2028,9 @@ const DEFAULTS: Settings = {
   openMultipleFiles: false,
   arrangeSpeechSide: 'right',
   arrangeSpeechPct: 50,
-  newSpeechDocInSpeechSlot: false,
+  // Ledger: new speech docs go straight to the speech side (no slot question mid-round).
+  newSpeechDocInSpeechSlot: true,
+  ledgerFlowSingleSheet: false,
   autoMarkSpeechSlotDoc: false,
   displaySizes: { ...DEFAULT_DISPLAY_SIZES },
   displayParagraphSpacing: { ...DEFAULT_PARAGRAPH_SPACING },
@@ -2137,7 +2141,8 @@ const DEFAULTS: Settings = {
   myMemoryEmail: '',
   googleTranslateApiKey: '',
   prependTranslationMarker: true,
-  multiDocWorkspace: false,
+  // Ledger: the flow lives beside the three-pane workspace, so it's the default.
+  multiDocWorkspace: true,
   mobileLayout: 'auto',
   multiDocLayoutMode: 'compact',
   openReplacesUntitled: false,
@@ -2410,7 +2415,7 @@ export const SETTING_METADATA: SettingMeta[] = [
     key: 'lastWorkspaceEnabled',
     label: 'Remember my last workspace',
     description:
-      'Off by default. On, CardMirror remembers the documents open when you quit and lists them on the Home screen under Last workspace with a tick box each, so a whole working set comes back in one click; Save Workspace and Reopen Last Workspace work from the command bar too. Off, nothing is recorded and the section never appears. Desktop only.',
+      'Off by default. On, Ledger remembers the documents open when you quit and lists them on the Home screen under Last workspace with a tick box each, so a whole working set comes back in one click; Save Workspace and Reopen Last Workspace work from the command bar too. Off, nothing is recorded and the section never appears. Desktop only.',
     kind: 'toggle',
     category: 'general',
     section: 'Workspace',
@@ -2562,6 +2567,16 @@ export const SETTING_METADATA: SettingMeta[] = [
     webOnly: true,
     mobile: true,
     searchHidden: true,
+  },
+  {
+    key: 'ledgerFlowSingleSheet',
+    label: 'Flow as one big sheet',
+    description:
+      'Off: the flow has a tab for each position (AC, NC, T, K…). On: every position is stacked on one long sheet. Your flow is the same either way, so you can switch any time.',
+    kind: 'toggle',
+    category: 'general',
+    section: 'Flow',
+    aliases: ['flow layout', 'one big sheet', 'sheets per position', 'flow tabs', 'single sheet'],
   },
   {
     key: 'editorSpellcheck',
@@ -2786,7 +2801,7 @@ export const SETTING_METADATA: SettingMeta[] = [
     key: 'showOnboardingStarter',
     label: 'Onboarding doc for new documents',
     description:
-      'When on (default), New Document opens the CardMirror welcome doc — the same starter you get the first time you launch. When off, New opens a blank doc with a single empty paragraph. Affects every freshly created doc, including newly spawned windows.',
+      'When on (default), New Document opens the Ledger welcome doc — the same starter you get the first time you launch. When off, New opens a blank doc with a single empty paragraph. Affects every freshly created doc, including newly spawned windows.',
     kind: 'toggle',
     category: 'files',
     section: 'New documents',
@@ -2838,7 +2853,7 @@ export const SETTING_METADATA: SettingMeta[] = [
     key: 'defaultSaveFormat',
     label: 'Default file format for new documents',
     description:
-      'Sets the format the Save-As dialog defaults to for a doc you haven\'t saved before. .docx is the default — Word- and Verbatim-compatible. Pick .cmir to make every new doc save in CardMirror\'s native format (lossless, and the only format that supports autosave). Doesn\'t affect existing files on disk — those always re-save in whatever format they were opened from.',
+      'Sets the format the Save-As dialog defaults to for a doc you haven\'t saved before. .docx is the default — Word- and Verbatim-compatible. Pick .cmir to make every new doc save in Ledger\'s native format (lossless, and the only format that supports autosave). Doesn\'t affect existing files on disk — those always re-save in whatever format they were opened from.',
     kind: 'saveFormat',
     category: 'files',
     section: 'New documents',
@@ -3126,7 +3141,7 @@ export const SETTING_METADATA: SettingMeta[] = [
     key: 'colorVisionFriendly',
     label: 'Color-vision friendly palette',
     description:
-      "Remaps the colors that carry meaning — annotation accents, voice-mode dots, prep-timer Aff/Neg, search-match highlights, category chips — onto a palette engineered to stay distinguishable under red-green and blue-yellow color-vision deficiencies (Okabe-Ito). Works with both light and dark themes. Any colors you set under Color overrides below still win. Note: this preset changes CardMirror's interface colors only — it does not recolor highlights or background colors stored in documents. For those, use 'Override highlight/background color in display' and 'Show highlight & background color names in the status bar' below.",
+      "Remaps the colors that carry meaning — annotation accents, voice-mode dots, prep-timer Aff/Neg, search-match highlights, category chips — onto a palette engineered to stay distinguishable under red-green and blue-yellow color-vision deficiencies (Okabe-Ito). Works with both light and dark themes. Any colors you set under Color overrides below still win. Note: this preset changes Ledger's interface colors only — it does not recolor highlights or background colors stored in documents. For those, use 'Override highlight/background color in display' and 'Show highlight & background color names in the status bar' below.",
     kind: 'toggle',
     category: 'accessibility',
     aliases: ['colorblind', 'color blind', 'cvd', 'deuteranopia', 'protanopia', 'tritanopia'],
@@ -3190,7 +3205,7 @@ export const SETTING_METADATA: SettingMeta[] = [
     key: 'accessibilityTreeEnabled',
     label: 'Screen reader support',
     description:
-      'Let screen readers and other assistive technology read CardMirror. OFF by default: a current Chromium bug crashes the whole window (white screen, lost work) while building the accessibility tree, so we disable it to keep CardMirror stable. Turn this on only if you rely on a screen reader — it re-activates the known crash. Takes effect after restarting CardMirror.',
+      'Let screen readers and other assistive technology read Ledger. OFF by default: a current Chromium bug crashes the whole window (white screen, lost work) while building the accessibility tree, so we disable it to keep Ledger stable. Turn this on only if you rely on a screen reader — it re-activates the known crash. Takes effect after restarting Ledger.',
     kind: 'accessibilityRenderer',
     category: 'accessibility',
     electronOnly: true,
@@ -3845,7 +3860,7 @@ export const SETTING_METADATA: SettingMeta[] = [
     key: 'smartPasteConversion',
     label: 'Smart paste conversion',
     description:
-      'Recognize content copied from Microsoft Word or haku.cards and convert it into CardMirror structure on paste — tags, cites, headings, underlining, and highlighting instead of unformatted text. Best effort: for full fidelity, open the .docx in CardMirror and copy from there. When off, or when the pasted content has no recognizable structure, pasting works exactly as before. Paste Text (F2) always pastes plain.',
+      'Recognize content copied from Microsoft Word or haku.cards and convert it into Ledger structure on paste — tags, cites, headings, underlining, and highlighting instead of unformatted text. Best effort: for full fidelity, open the .docx in Ledger and copy from there. When off, or when the pasted content has no recognizable structure, pasting works exactly as before. Paste Text (F2) always pastes plain.',
     kind: 'toggle',
     category: 'editing',
     section: 'Paste',
@@ -4465,7 +4480,7 @@ export const SETTING_METADATA: SettingMeta[] = [
     key: 'pairingRelayUrl',
     label: 'Custom relay URL',
     description:
-      'Point card sharing at your own relay server instead of the official one — e.g. https://relay.example.com/relay. The relay server ships in the CardMirror repo\'s relay/ folder (see its README); everyone sharing cards must use the same relay. Leave empty for the official relay.',
+      'Point card sharing at your own relay server instead of the official one — e.g. https://relay.example.com/relay. The relay server ships in the Ledger repo\'s relay/ folder (see its README); everyone sharing cards must use the same relay. Leave empty for the official relay.',
     kind: 'text',
     category: 'pairing',
     dependsOn: 'pairingEnabled',
@@ -4485,7 +4500,7 @@ export const SETTING_METADATA: SettingMeta[] = [
     key: 'pluginsEnabled',
     label: 'Enable plugins',
     description:
-      'Load installed third-party plugins at startup. Plugins run with full access to CardMirror and your documents - install only plugins whose author you trust. Takes effect on the next launch.',
+      'Load installed third-party plugins at startup. Plugins run with full access to Ledger and your documents - install only plugins whose author you trust. Takes effect on the next launch.',
     kind: 'toggle',
     category: 'plugins',
     electronOnly: true,
@@ -4497,7 +4512,7 @@ export const SETTING_METADATA: SettingMeta[] = [
     key: 'externalInsertPolicy',
     label: 'Inserts from external apps',
     description:
-      'Local companion apps (like ebb or Fast Debate Paste) can insert text and jump to sources over the local bridge. "Ask for each app" (default) prompts the first time an app sends and remembers your answer below. "Allow all" accepts every sender — including older apps that don\u2019t identify themselves. "Block all" turns the whole surface off. This does not affect plugins running inside CardMirror.',
+      'Local companion apps (like ebb or Fast Debate Paste) can insert text and jump to sources over the local bridge. "Ask for each app" (default) prompts the first time an app sends and remembers your answer below. "Allow all" accepts every sender — including older apps that don\u2019t identify themselves. "Block all" turns the whole surface off. This does not affect plugins running inside Ledger.',
     kind: 'externalInsertPolicy',
     category: 'plugins',
     section: 'External apps',
@@ -4511,7 +4526,7 @@ export const SETTING_METADATA: SettingMeta[] = [
     key: 'flowHostOnLaunch',
     label: 'Keep a Verbatim Flow connection warm',
     description:
-      'Start the background connection to Excel when CardMirror launches, so your first Send to Flow is fast instead of waiting a second or two for it to spin up. Leave off to start it on demand the first time you use a Flow command (every send after that is fast either way). You can also start it any time with the "Start Flow Connection" command.',
+      'Start the background connection to Excel when Ledger launches, so your first Send to Flow is fast instead of waiting a second or two for it to spin up. Leave off to start it on demand the first time you use a Flow command (every send after that is fast either way). You can also start it any time with the "Start Flow Connection" command.',
     kind: 'toggle',
     category: 'plugins',
     section: 'Verbatim Flow',
@@ -5197,6 +5212,7 @@ function sanitize(s: Settings): Settings {
         ? Math.min(90, Math.max(10, Math.round(s.arrangeSpeechPct)))
         : 50,
     newSpeechDocInSpeechSlot: s.newSpeechDocInSpeechSlot === true,
+    ledgerFlowSingleSheet: s.ledgerFlowSingleSheet === true,
     autoMarkSpeechSlotDoc: s.autoMarkSpeechSlotDoc === true,
     displaySizes: sanitizeDisplaySizes(s.displaySizes),
     displayParagraphSpacing: sanitizeParagraphSpacing(s.displayParagraphSpacing),

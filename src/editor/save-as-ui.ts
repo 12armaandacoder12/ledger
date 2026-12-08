@@ -85,12 +85,12 @@ export function openSaveAs(opts: OpenSaveAsOptions): Promise<SaveAsResult | null
 }
 
 const FORMAT_LABELS: Record<SaveAsFormat, string> = {
-  cmir: 'CardMirror native (.cmir)',
+  cmir: 'Ledger native (.cmir)',
   docx: 'Microsoft Word (.docx)',
 };
 
 const FORMAT_BLURBS: Record<SaveAsFormat, string> = {
-  cmir: 'Lossless. No conversion. Best for docs that stay in CardMirror.',
+  cmir: 'Lossless. No conversion. Best for docs that stay in Ledger.',
   docx: 'For sharing with Verbatim users or any Word-based workflow.',
 };
 

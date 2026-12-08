@@ -163,12 +163,12 @@ class HomeScreen {
     header.appendChild(this.backBtn);
     const title = document.createElement('h1');
     title.className = 'pmd-home-title';
-    title.textContent = 'CardMirror';
+    title.textContent = 'Ledger';
     // The version, small and grey, right after the name.
     const version = document.createElement('span');
     version.className = 'pmd-home-version';
     version.textContent = `v${appVersion}`;
-    version.title = `CardMirror version ${appVersion}`;
+    version.title = `Ledger version ${appVersion}`;
     title.appendChild(version);
     header.appendChild(title);
     const tagline = document.createElement('p');
@@ -391,6 +391,14 @@ class HomeScreen {
     }
     qcSection.appendChild(qcGrid);
     inner.appendChild(qcSection);
+
+    // Ledger is built on CardMirror (PolyForm Noncommercial 1.0.0). This is
+    // the one place it's credited in the UI; the full license ships as
+    // LICENSE.txt next to the app.
+    const credit = document.createElement('footer');
+    credit.className = 'ldg-home-credit';
+    credit.textContent = 'Built on CardMirror by Anthony Trufanov · PolyForm Noncommercial 1.0.0';
+    inner.appendChild(credit);
 
     parent.appendChild(this.root);
 

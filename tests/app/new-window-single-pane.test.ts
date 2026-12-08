@@ -6,7 +6,10 @@
  * follower (the same RemoteDocView a real window uses) so both ends of
  * every exchange are real code.
  */
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+// These tests cover the single-pane window (Ledger defaults to three-pane).
+// Hoisted so the setting is in place before any module reads settings.
+vi.hoisted(() => localStorage.setItem('pmd-settings', JSON.stringify({ multiDocWorkspace: false })));
 import { EditorState } from 'prosemirror-state';
 import { bootApp, sampleDoc, type App } from './_harness.js';
 import { schema } from '../../src/schema/index.js';

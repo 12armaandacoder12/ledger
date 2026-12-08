@@ -302,7 +302,21 @@ export const RIBBON_GROUPS: RibbonGroup[] = [
     ],
   },
   {
-    title: 'Flow',
+    title: 'Ledger Flow',
+    commands: [
+      'ledgerToggleFlow',
+      'ledgerFocusFlow',
+      'ledgerSendToFlow',
+      'ledgerFlowDocToColumn',
+      'ledgerNewRound',
+      'ledgerSaveRound',
+      'ledgerOpenRound',
+      'ledgerShowDrops',
+      'ledgerToggleFlowLayout',
+    ],
+  },
+  {
+    title: 'Verbatim Flow',
     commands: [
       'sendToFlowColumn',
       'sendToFlowCell',

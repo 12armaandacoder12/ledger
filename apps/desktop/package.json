@@ -1,7 +1,7 @@
 {
   "name": "@cardmirror/desktop",
   "version": "1.18.2",
-  "description": "CardMirror — Electron desktop wrapper",
+  "description": "Ledger — LD flowing + evidence editor (desktop)",
   "author": "Anthony Trufanov",
   "homepage": "https://github.com/ant981228/cardmirror",
   "private": true,
@@ -24,9 +24,9 @@
     "dist:lite": "node scripts/inject-lite-build.cjs 1 && VITE_LITE=1 npm run dist -- -c.appId=com.cardmirror.lite -c.productName=\"CardMirror Lite\" -c.mac.artifactName=\"CardMirror-Lite-${version}-${arch}.${ext}\" -c.win.artifactName=\"CardMirror-Lite-Setup-${version}.${ext}\" -c.linux.artifactName=\"cardmirror-lite-${version}.${ext}\" -c.executableName=\"CardMirror Lite\" -c.linux.executableName=cardmirror-lite; node scripts/inject-lite-build.cjs 0"
   },
   "build": {
-    "appId": "com.cardmirror.app",
-    "productName": "CardMirror",
-    "executableName": "cardmirror",
+    "appId": "com.ledgerflow.app",
+    "productName": "Ledger",
+    "executableName": "ledger",
     "electronVersion": "42.2.0",
     "directories": {
       "output": "release",
@@ -64,13 +64,27 @@
       {
         "from": "build/docx.ico",
         "to": "docx.ico"
+      },
+      {
+        "from": "../../LICENSE",
+        "to": "LICENSE.txt"
+      },
+      {
+        "from": "../../THIRD-PARTY-NOTICES.md",
+        "to": "THIRD-PARTY-NOTICES.md"
       }
     ],
     "fileAssociations": [
       {
+        "ext": "ledger",
+        "name": "Ledger Round",
+        "description": "Ledger round (flow + speech docs)",
+        "role": "Editor"
+      },
+      {
         "ext": "cmir",
-        "name": "CardMirror Document",
-        "description": "CardMirror native document",
+        "name": "Ledger Document",
+        "description": "Ledger native document",
         "role": "Editor"
       }
     ],
@@ -92,7 +106,7 @@
       ],
       "extendInfo": {
         "NSAppSleepDisabled": true,
-        "NSMicrophoneUsageDescription": "CardMirror uses the microphone for voice control and dictation."
+        "NSMicrophoneUsageDescription": "Ledger uses the microphone for voice control and dictation."
       },
       "hardenedRuntime": true,
       "entitlements": "build/entitlements.mac.plist",
@@ -126,7 +140,7 @@
           ]
         }
       ],
-      "artifactName": "cardmirror-${version}.${ext}"
+      "artifactName": "ledger-${version}.${ext}"
     },
     "pacman": {
       "depends": [
@@ -145,11 +159,6 @@
         "libxcrypt-compat"
       ]
     },
-    "publish": {
-      "provider": "github",
-      "owner": "ant981228",
-      "repo": "cardmirror"
-    },
     "afterSign": "scripts/sign-mac.js"
   },
   "dependencies": {
@@ -163,5 +172,10 @@
     "electron-builder": "^26.8.1",
     "typescript": "^5.7.2",
     "wait-on": "^8.0.1"
+  },
+  "allowScripts": {
+    "koffi@3.0.2": true,
+    "electron-winstaller@5.4.0": true,
+    "electron@42.2.0": true
   }
 }

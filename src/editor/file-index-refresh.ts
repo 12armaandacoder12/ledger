@@ -65,7 +65,7 @@ async function run(deps: RefreshFileSearchIndexDeps): Promise<void> {
   try {
     result = await client.refresh(roots);
   } catch {
-    deps.toast('File search index refresh failed — try again, or restart CardMirror.');
+    deps.toast('File search index refresh failed — try again, or restart Ledger.');
     return;
   }
   deps.toast(refreshSummary(result));

@@ -169,7 +169,7 @@ describe('native format (.cmir)', () => {
 
   it('refuses non-CardMirror JSON', () => {
     const bytes = new TextEncoder().encode('{"hello": "world"}');
-    expect(() => parseNative(bytes)).toThrow(/not a cardmirror file/i);
+    expect(() => parseNative(bytes)).toThrow(/not a ledger file/i);
   });
 
   it('gives an actionable message for an empty read (undownloaded cloud file)', () => {
@@ -181,7 +181,7 @@ describe('native format (.cmir)', () => {
 
   it('refuses non-JSON bytes', () => {
     const bytes = new TextEncoder().encode('plain text, no JSON');
-    expect(() => parseNative(bytes)).toThrow(/cardmirror/i);
+    expect(() => parseNative(bytes)).toThrow(/ledger/i);
   });
 
   it('refuses files from a newer format version', () => {

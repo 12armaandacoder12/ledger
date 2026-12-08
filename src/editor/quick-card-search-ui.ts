@@ -763,8 +763,8 @@ const categoryLabel = (id: SettingsCategory): string =>
  *  the app suffix (a home-screen or untitled window is just "CardMirror"). */
 export function windowLabel(w: WindowListEntry): string {
   if (w.docNames.length > 0) return w.docNames.join(' · ');
-  const title = w.title.replace(/\s+—\s+CardMirror$/, '').trim();
-  return title && title !== 'CardMirror' ? title : 'Untitled window';
+  const title = w.title.replace(/\s+—\s+Ledger$/, '').trim();
+  return title && title !== 'Ledger' ? title : 'Untitled window';
 }
 
 /** Window source (`w `) — every OTHER CardMirror window, in the
@@ -820,7 +820,7 @@ export function searchSettingsSource(query: string): PaletteResult[] {
   if (q.length > 0 && aboutKeys.some((k) => k.startsWith(q) || q.startsWith(k))) {
     results.unshift({
       source: 'settings',
-      name: `CardMirror ${appVersion}`,
+      name: `Ledger ${appVersion}`,
       meta: 'About this install',
       matchedName: true,
       snippet: null,
@@ -837,7 +837,7 @@ export function searchSettingsSource(query: string): PaletteResult[] {
     const canCheck = !!getElectronHost() && !isLiteBuild();
     results.unshift({
       source: 'settings',
-      name: `CardMirror ${appVersion}`,
+      name: `Ledger ${appVersion}`,
       meta: canCheck ? 'Check for updates' : 'About this install',
       matchedName: true,
       snippet: null,
@@ -1653,7 +1653,7 @@ class QuickCardSearchUI {
     this.results = searchWindowSource(this.windowList, query);
     this.emptyText = this.windowList.some((w) => !w.isOwnWindow)
       ? 'No matching windows.'
-      : 'No other CardMirror windows are open.';
+      : 'No other Ledger windows are open.';
     this.finishSearch();
   }
 

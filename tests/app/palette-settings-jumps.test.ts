@@ -30,14 +30,14 @@ describe('palette jumps into settings', () => {
   // section. (On desktop the same result targets the button.)
   it('"update" shows the version, as "version" does', () => {
     for (const q of ['update', 'upd', 'check for updates']) {
-      const hit = searchSettingsSource(q).find((r) => r.name === `CardMirror ${appVersion}`);
+      const hit = searchSettingsSource(q).find((r) => r.name === `Ledger ${appVersion}`);
       expect(hit, q).toBeDefined();
       expect(hit?.settingsTarget, q).toEqual({ category: 'general', anchor: 'about-this-install' });
     }
   });
 
   it('"version" still shows the version', () => {
-    const hit = searchSettingsSource('version').find((r) => r.name === `CardMirror ${appVersion}`);
+    const hit = searchSettingsSource('version').find((r) => r.name === `Ledger ${appVersion}`);
     expect(hit?.settingsTarget).toEqual({ category: 'general', anchor: 'about-this-install' });
   });
 

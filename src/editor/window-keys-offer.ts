@@ -75,7 +75,7 @@ export async function promptWindowKeys(): Promise<WindowKeysChoice | null> {
   return promptForChoice<WindowKeysChoice>({
     message: 'Move this window with ⌘ and the arrow keys?',
     detail:
-      'CardMirror can snap its window to halves, corners and full size with Move Window Left, Right, Up and Down. ' +
+      'Ledger can snap its window to halves, corners and full size with Move Window Left, Right, Up and Down. ' +
       'Binding them to ⌘← ⌘→ ⌘↑ ⌘↓ will prevent you from using those key combinations to jump the cursor to the start or end of the line or document.\n\n' +
       'You can change this at any time in Settings → Keyboard shortcuts.',
     detailInline: true,

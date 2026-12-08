@@ -1,0 +1,446 @@
+/* Ledger flow pane.
+ *
+ * Layout: the pane is fixed to the left edge, under the ribbon. Everything
+ * the editor positions with `--nav-width` shifts right by the flow width:
+ * on <body> we redefine --nav-width as (real nav width + flow width), and
+ * give the nav panels themselves their real width at an offset.
+ */
+
+:root {
+  --ldg-flow-width: 0px;
+  /* The nav width the editor set on <html>, before we add the flow. */
+  --ldg-nav-real: var(--nav-width);
+  --ldg-aff: #1d4ed8;
+  --ldg-neg: #b91c1c;
+  --ldg-aff-tint: rgba(29, 78, 216, 0.06);
+  --ldg-neg-tint: rgba(185, 28, 28, 0.06);
+  --ldg-current: rgba(234, 179, 8, 0.14);
+  --ldg-dropped: rgba(220, 38, 38, 0.13);
+  --ldg-cell-font: 13px;
+}
+
+:root[data-theme='dark'] {
+  --ldg-aff: #7aa7ff;
+  --ldg-neg: #ff8a8a;
+  --ldg-aff-tint: rgba(122, 167, 255, 0.07);
+  --ldg-neg-tint: rgba(255, 138, 138, 0.07);
+  --ldg-current: rgba(250, 204, 21, 0.12);
+  --ldg-dropped: rgba(248, 113, 113, 0.18);
+}
+
+body.ldg-flow-open {
+  --nav-width: calc(var(--ldg-nav-real) + var(--ldg-flow-width));
+}
+body.ldg-flow-open .pmd-nav-panel,
+body.ldg-flow-open .pmd-multi-nav {
+  left: var(--ldg-flow-width);
+  width: var(--ldg-nav-real);
+}
+/* Nav hidden: the editor snaps to left:0; keep it right of the flow. */
+body.ldg-flow-open.pmd-nav-hidden #app,
+body.ldg-flow-open.pmd-nav-hidden #status-bar { left: var(--ldg-flow-width); }
+body.ldg-flow-open.pmd-nav-hidden.pmd-multi-doc #app { margin-left: var(--ldg-flow-width); left: 0; }
+body.ldg-flow-open.pmd-nav-hidden #speech-doc-banner { left: var(--ldg-flow-width); }
+body.ldg-flow-open #nav-pane-pull-tab { left: var(--ldg-flow-width); }
+body.ldg-flow-resizing { cursor: col-resize; user-select: none; }
+
+/* ── Host ─────────────────────────────────────────────────────────── */
+
+.ldg-flow-host {
+  position: fixed;
+  top: var(--ribbon-height);
+  bottom: var(--status-bar-height);
+  left: 0;
+  width: var(--ldg-flow-width);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  background: var(--pmd-c-bg);
+  border-right: 1px solid var(--pmd-c-border-soft);
+  font-family: var(--pmd-ui-font);
+  color: var(--pmd-c-text);
+  box-sizing: border-box;
+}
+.ldg-flow-host[hidden] { display: none; }
+
+.ldg-flow-resize {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  width: 6px;
+  height: 100%;
+  cursor: col-resize;
+  z-index: 2;
+}
+.ldg-flow-resize:hover,
+body.ldg-flow-resizing .ldg-flow-resize { background: var(--pmd-c-accent-soft); }
+
+.ldg-flow-pull-tab {
+  position: fixed;
+  left: 0;
+  top: calc(var(--ribbon-height) + 12px);
+  z-index: 150;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  padding: 10px 4px;
+  font: 600 11px var(--pmd-ui-font);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pmd-c-text-secondary);
+  background: var(--pmd-c-surface);
+  border: 1px solid var(--pmd-c-border-soft);
+  border-right: none;
+  border-radius: 0 6px 6px 0;
+  border-top-left-radius: 6px;
+  border-bottom-left-radius: 6px;
+  cursor: pointer;
+}
+.ldg-flow-pull-tab[hidden] { display: none; }
+.ldg-flow-pull-tab:hover { background: var(--pmd-c-hover); color: var(--pmd-c-text); }
+
+/* ── Header (round title + file actions) ─────────────────────────── */
+
+.ldg-flow-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--pmd-c-divider);
+  background: var(--pmd-c-surface-soft);
+  min-height: 34px;
+  box-sizing: border-box;
+}
+.ldg-round-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font: 600 13px var(--pmd-ui-font);
+  color: var(--pmd-c-text);
+  background: none;
+  border: none;
+  padding: 3px 6px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.ldg-round-title:hover { background: var(--pmd-c-hover); }
+.ldg-round-title[data-side='aff']::after,
+.ldg-round-title[data-side='neg']::after {
+  margin-left: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+.ldg-round-title[data-side='aff']::after { content: 'Aff'; color: var(--ldg-aff); background: var(--ldg-aff-tint); }
+.ldg-round-title[data-side='neg']::after { content: 'Neg'; color: var(--ldg-neg); background: var(--ldg-neg-tint); }
+
+.ldg-save-status {
+  flex: none;
+  font-size: 11px;
+  color: var(--pmd-c-text-faint);
+}
+.ldg-save-status[data-state='unsaved'] { color: var(--pmd-c-warning); }
+
+.ldg-header-actions { display: flex; gap: 4px; flex: none; }
+
+.ldg-btn,
+.lf-btn {
+  font: 12px var(--pmd-ui-font);
+  color: var(--pmd-c-text-secondary);
+  background: var(--pmd-c-bg);
+  border: 1px solid var(--pmd-c-border-soft);
+  border-radius: 5px;
+  padding: 3px 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ldg-btn:hover,
+.lf-btn:hover { background: var(--pmd-c-hover); color: var(--pmd-c-text); }
+.ldg-btn:active,
+.lf-btn:active { background: var(--pmd-c-button-press); }
+.ldg-btn:focus-visible,
+.lf-btn:focus-visible { outline: 2px solid var(--pmd-c-focus); outline-offset: 1px; }
+
+.ldg-pane-root { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+
+/* ── Pane: tabs toolbar ──────────────────────────────────────────── */
+
+.lf-pane { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+
+.lf-toolbar {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 6px 8px 0;
+  border-bottom: 1px solid var(--pmd-c-border-soft);
+  background: var(--pmd-c-surface-soft);
+}
+.lf-tabs {
+  flex: 1 1 auto;
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  min-width: 0;
+}
+.lf-tab {
+  flex: none;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 500 12px var(--pmd-ui-font);
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  background: transparent;
+  color: var(--pmd-c-text-secondary);
+  cursor: pointer;
+  position: relative;
+  top: 1px;
+}
+.lf-tab:hover { background: var(--pmd-c-hover); color: var(--pmd-c-text); }
+.lf-tab.lf-aff { box-shadow: inset 0 2px 0 var(--ldg-aff); }
+.lf-tab.lf-neg { box-shadow: inset 0 2px 0 var(--ldg-neg); }
+.lf-tab.lf-cx { box-shadow: inset 0 2px 0 var(--pmd-c-text-faint); }
+.lf-tab[aria-selected='true'] {
+  background: var(--pmd-c-bg);
+  color: var(--pmd-c-text);
+  border-color: var(--pmd-c-border-soft);
+  font-weight: 600;
+}
+.lf-actions { display: flex; gap: 4px; padding-bottom: 5px; flex: none; }
+
+.lf-error {
+  margin: 6px 8px 0;
+  padding: 6px 10px;
+  font-size: 12px;
+  border-radius: 6px;
+  color: var(--pmd-c-warning-alt);
+  background: var(--pmd-c-warning-bg);
+  border: 1px solid var(--pmd-c-warning-border);
+}
+.lf-error[hidden] { display: none; }
+
+/* ── Grid ────────────────────────────────────────────────────────── */
+
+.lf-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  outline: none;
+  padding-bottom: 40vh; /* room to flow past the last row */
+}
+
+.lf-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--ldg-cell-font);
+  line-height: 1.35;
+}
+.lf-pane[data-layout='single'] .lf-table + .lf-table { margin-top: 18px; }
+
+.lf-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--pmd-c-surface);
+  font: 600 11px var(--pmd-ui-font);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 5px 6px;
+  text-align: left;
+  border-bottom: 1px solid var(--pmd-c-border-soft);
+  border-right: 1px solid var(--pmd-c-divider);
+  cursor: pointer;
+  user-select: none;
+}
+.lf-pane[data-layout='single'] .lf-table thead th { position: static; }
+.lf-table thead th.lf-side-aff { color: var(--ldg-aff); }
+.lf-table thead th.lf-side-neg { color: var(--ldg-neg); }
+.lf-table thead th.lf-current { background: var(--ldg-current); }
+.lf-sheet-title th {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-size: 13px !important;
+  color: var(--pmd-c-text) !important;
+  background: var(--pmd-c-bg) !important;
+  border-bottom: 2px solid currentColor !important;
+}
+.lf-sheet-title th.lf-aff { border-bottom-color: var(--ldg-aff) !important; }
+.lf-sheet-title th.lf-neg { border-bottom-color: var(--ldg-neg) !important; }
+
+.lf-cell {
+  position: relative;
+  vertical-align: top;
+  padding: 3px 6px;
+  min-height: 1.35em;
+  height: 1.35em;
+  border-right: 1px solid var(--pmd-c-divider-faint);
+  border-bottom: 1px solid var(--pmd-c-divider-faint);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: cell;
+}
+.lf-cell.lf-side-aff { color: var(--ldg-aff); }
+.lf-cell.lf-side-neg { color: var(--ldg-neg); }
+.lf-cell.lf-current { background: var(--ldg-current); }
+.lf-cell.lf-bold { font-weight: 700; }
+.lf-cell.lf-dropped { background: var(--ldg-dropped); text-decoration: line-through; text-decoration-color: currentColor; }
+.lf-cell.lf-extended .lf-text::before { content: '→ '; opacity: 0.7; }
+
+.lf-cell.lf-selected { background: var(--pmd-c-accent-soft); }
+.lf-cell.lf-active {
+  box-shadow: inset 0 0 0 2px var(--pmd-c-accent);
+  z-index: 1;
+}
+.lf-pane:not(:focus-within) .lf-cell.lf-active {
+  box-shadow: inset 0 0 0 2px var(--pmd-c-border);
+}
+
+.lf-link {
+  float: right;
+  margin: -1px -2px 0 4px;
+  padding: 0 3px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--pmd-c-text-faint);
+  background: none;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.lf-link:hover { color: var(--pmd-c-accent); background: var(--pmd-c-accent-soft); }
+
+.lf-editor {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  min-height: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 3px 6px;
+  font: inherit;
+  font-weight: inherit;
+  color: inherit;
+  line-height: inherit;
+  background: var(--pmd-c-bg);
+  border: none;
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--pmd-c-accent), 0 2px 8px rgba(0, 0, 0, 0.12);
+  resize: none;
+  overflow: hidden;
+  z-index: 4;
+}
+
+/* ── Drops panel ─────────────────────────────────────────────────── */
+
+.ldg-drops {
+  position: absolute;
+  right: 10px;
+  top: 80px;
+  width: min(340px, calc(100% - 20px));
+  max-height: 60%;
+  overflow: auto;
+  z-index: 10;
+  background: var(--pmd-c-bg);
+  border: 1px solid var(--pmd-c-border-soft);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  font-size: 12px;
+}
+.ldg-drops-head {
+  position: sticky;
+  top: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 10px;
+  font-weight: 600;
+  background: var(--pmd-c-surface-soft);
+  border-bottom: 1px solid var(--pmd-c-divider);
+}
+.ldg-drops ol { list-style: none; margin: 0; padding: 4px; }
+.ldg-drops li button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  color: var(--pmd-c-text);
+  font: 12px var(--pmd-ui-font);
+  cursor: pointer;
+}
+.ldg-drops li button:hover { background: var(--pmd-c-hover); }
+.ldg-drops-meta { display: block; margin-top: 2px; font-size: 11px; color: var(--pmd-c-text-faint); }
+
+/* ── Round info dialog ───────────────────────────────────────────── */
+
+.ldg-info-dialog { width: min(520px, calc(100vw - 40px)); }
+.ldg-info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 14px;
+  padding: 12px 16px 4px;
+}
+.ldg-info-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--pmd-c-text-secondary);
+}
+.ldg-info-grid input,
+.ldg-info-grid select,
+.ldg-info-grid textarea {
+  font: 13px var(--pmd-ui-font);
+  padding: 5px 7px;
+  border: 1px solid var(--pmd-c-border);
+  border-radius: 5px;
+  background: var(--pmd-c-bg);
+  color: var(--pmd-c-text);
+}
+.ldg-info-grid input:focus,
+.ldg-info-grid select:focus,
+.ldg-info-grid textarea:focus { outline: 2px solid var(--pmd-c-focus); outline-offset: -1px; }
+.ldg-info-notes { grid-column: 1 / -1; }
+.ldg-info-grid textarea { resize: vertical; }
+
+/* ── Home screen credit ──────────────────────────────────────────── */
+
+.ldg-home-credit {
+  margin: 40px 0 12px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--pmd-c-text-faint);
+}
+
+/* Home screen open (no docs yet): keep the flow usable beside it, full height. */
+body.ldg-flow-open .pmd-home-screen { left: var(--ldg-flow-width); }
+body.ldg-flow-open:has(.pmd-home-screen:not([hidden])) .ldg-flow-host { top: 0; bottom: 0; z-index: 501; }
+body:has(.pmd-home-screen:not([hidden])) .ldg-flow-pull-tab { top: 12px; z-index: 501; }
+
+/* Focus sink: an invisible textarea that receives typing for the grid. */
+.lf-pane { position: relative; }
+.lf-sink {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  resize: none;
+  overflow: hidden;
+  pointer-events: none;
+}

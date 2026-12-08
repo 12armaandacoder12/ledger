@@ -83,7 +83,7 @@ export function validateManifest(
   if (typeof m.name !== 'string' || !m.name) return { ok: false, error: 'missing name' };
   if (typeof m.version !== 'string' || !m.version) return { ok: false, error: 'missing version' };
   if (m.apiVersion !== PLUGIN_API_VERSION) {
-    return { ok: false, error: `plugin needs apiVersion ${String(m.apiVersion)}; this CardMirror supports ${PLUGIN_API_VERSION}` };
+    return { ok: false, error: `plugin needs apiVersion ${String(m.apiVersion)}; this Ledger supports ${PLUGIN_API_VERSION}` };
   }
   return { ok: true, manifest: m as PluginManifest };
 }
@@ -387,7 +387,7 @@ export async function inspectFromGithub(
   const v = validateManifest(manifestObj);
   if (!v.ok) return { ok: false, error: v.error };
   if (v.manifest.minAppVersion && compareVersions(app.getVersion(), v.manifest.minAppVersion) < 0) {
-    return { ok: false, error: `This plugin needs CardMirror ${v.manifest.minAppVersion} or newer.` };
+    return { ok: false, error: `This plugin needs Ledger ${v.manifest.minAppVersion} or newer.` };
   }
   const collision = checkInstallCollision(await readInstalledManifest(v.manifest.id), ownerRepo);
   if (collision) return { ok: false, error: collision };

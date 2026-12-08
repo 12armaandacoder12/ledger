@@ -71,7 +71,7 @@ describe('refreshFileSearchIndex', () => {
   it('reports a failed walk instead of throwing', async () => {
     const h = harness(fakeClient(() => Promise.reject(new Error('file-index request timeout'))));
     await expect(refreshFileSearchIndex(h.deps)).resolves.toBeUndefined();
-    expect(h.toasts.at(-1)).toBe('File search index refresh failed — try again, or restart CardMirror.');
+    expect(h.toasts.at(-1)).toBe('File search index refresh failed — try again, or restart Ledger.');
   });
 
   it('runs one walk at a time; a second call joins the first', async () => {

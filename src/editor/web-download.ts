@@ -123,7 +123,7 @@ async function readBrowserSignals(): Promise<PlatformSignals> {
 
 async function pickTargetViaDialog(): Promise<InstallerTarget | null> {
   return promptForRouteChoice<InstallerTarget>({
-    message: 'Download the CardMirror desktop app — pick your platform:',
+    message: 'Download the Ledger desktop app — pick your platform:',
     choices: [
       { value: 'win-x64', label: 'Windows', description: 'Installer (.exe), 64-bit.' },
       {

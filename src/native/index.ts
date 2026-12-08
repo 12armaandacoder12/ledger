@@ -149,7 +149,7 @@ function buildNativeEnvelope(doc: PMNode, opts: SerializeNativeOptions): Uint8Ar
   const file: NativeFile = {
     format: FORMAT_ID,
     formatVersion: FORMAT_VERSION,
-    createdBy: opts.appVersion ?? 'CardMirror',
+    createdBy: opts.appVersion ?? 'Ledger',
     createdAt: new Date().toISOString(),
     doc: tripwireForSave(doc).toJSON(),
   };
@@ -278,28 +278,28 @@ function parseNativeImpl(
     parsed = JSON.parse(text);
   } catch (err) {
     throw new Error(
-      `Not a CardMirror file: failed to parse JSON (${err instanceof Error ? err.message : err}).`,
+      `Not a Ledger file: failed to parse JSON (${err instanceof Error ? err.message : err}).`,
     );
   }
   if (typeof parsed !== 'object' || parsed === null) {
-    throw new Error('Not a CardMirror file: expected a JSON object.');
+    throw new Error('Not a Ledger file: expected a JSON object.');
   }
   const file = parsed as Partial<NativeFile>;
   if (file.format !== FORMAT_ID) {
     throw new Error(
-      `Not a CardMirror file: missing or unrecognized format identifier (${String(file.format)}).`,
+      `Not a Ledger file: missing or unrecognized format identifier (${String(file.format)}).`,
     );
   }
   if (typeof file.formatVersion !== 'number') {
-    throw new Error('CardMirror file is missing formatVersion.');
+    throw new Error('Ledger file is missing formatVersion.');
   }
   if (file.formatVersion > FORMAT_VERSION) {
     throw new Error(
-      `CardMirror file uses formatVersion ${file.formatVersion}, which is newer than this build supports (max ${FORMAT_VERSION}). Update CardMirror to read this file.`,
+      `Ledger file uses formatVersion ${file.formatVersion}, which is newer than this build supports (max ${FORMAT_VERSION}). Update Ledger to read this file.`,
     );
   }
   if (file.doc === undefined) {
-    throw new Error('CardMirror file is missing its doc field.');
+    throw new Error('Ledger file is missing its doc field.');
   }
   // Defensive: stamp any heading whose `id` came in null. Old
   // files written before the alpha.6 F2 fix can contain

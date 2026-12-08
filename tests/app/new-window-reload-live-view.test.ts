@@ -5,7 +5,10 @@
  * document host; the live view's read-only rule (in the window and in
  * the host) must not refuse it.
  */
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+// These tests cover the single-pane window (Ledger defaults to three-pane).
+// Hoisted so the setting is in place before any module reads settings.
+vi.hoisted(() => localStorage.setItem('pmd-settings', JSON.stringify({ multiDocWorkspace: false })));
 import { EditorState } from 'prosemirror-state';
 import type { Node as PMNode } from 'prosemirror-model';
 import { bootApp, cmirBytes, type App } from './_harness.js';

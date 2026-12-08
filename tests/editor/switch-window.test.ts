@@ -57,7 +57,7 @@ import { showToast } from '../../src/editor/toast.js';
 function win(id: number, over: Partial<WindowListEntry> = {}): WindowListEntry {
   return {
     windowId: id,
-    title: 'CardMirror',
+    title: 'Ledger',
     docNames: [],
     isSpeech: false,
     isOwnWindow: false,
@@ -98,10 +98,10 @@ beforeEach(() => {
   hostState.focused = [];
   hostState.focusResult = true;
   hostState.windows = [
-    win(1, { title: 'Speech 1AC.cmir — CardMirror', docNames: ['Speech 1AC.cmir'], isOwnWindow: true }),
-    win(2, { title: 'Warming Aff.cmir — CardMirror', docNames: ['Warming Aff.cmir'] }),
-    win(3, { title: 'Politics DA.cmir — CardMirror', docNames: ['Politics DA.cmir'], isSpeech: true }),
-    win(4, { title: 'CardMirror', isMinimized: true }),
+    win(1, { title: 'Speech 1AC.cmir — Ledger', docNames: ['Speech 1AC.cmir'], isOwnWindow: true }),
+    win(2, { title: 'Warming Aff.cmir — Ledger', docNames: ['Warming Aff.cmir'] }),
+    win(3, { title: 'Politics DA.cmir — Ledger', docNames: ['Politics DA.cmir'], isSpeech: true }),
+    win(4, { title: 'Ledger', isMinimized: true }),
   ];
 });
 
@@ -115,7 +115,7 @@ describe('windowLabel', () => {
     expect(windowLabel(win(1, { docNames: ['A.cmir', 'B.cmir'] }))).toBe('A.cmir · B.cmir');
   });
   it('falls back to the title minus the app suffix', () => {
-    expect(windowLabel(win(1, { title: 'Draft — CardMirror' }))).toBe('Draft');
+    expect(windowLabel(win(1, { title: 'Draft — Ledger' }))).toBe('Draft');
   });
   it('names a home-screen / untitled window', () => {
     expect(windowLabel(win(1))).toBe('Untitled window');
@@ -178,7 +178,7 @@ describe('Switch Window palette (`w `)', () => {
     await settle();
     expect(rowNames()).toEqual([]);
     expect(document.querySelector('.pmd-qcs-empty')!.textContent).toBe(
-      'No other CardMirror windows are open.',
+      'No other Ledger windows are open.',
     );
   });
 
