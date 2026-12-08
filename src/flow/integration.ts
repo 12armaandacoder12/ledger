@@ -25,7 +25,8 @@ import { sendSliceToSpeech } from '../editor/speech-doc-send.js';
 import { getSpeechDocResolver } from '../editor/speech-doc-registry.js';
 import { getHost } from '../editor/host/index.js';
 import { showToast } from '../editor/toast.js';
-import { promptForText, confirmDialog } from '../editor/text-prompt.js';
+import { promptForText, promptForChoice, confirmDialog } from '../editor/text-prompt.js';
+import { flowToXlsx, xlsxToFlow } from './xlsx.js';
 import { settings } from '../editor/settings.js';
 import {
   getPrepRemainingMs,
@@ -279,8 +280,9 @@ export class LedgerController {
     actions.className = 'ldg-header-actions';
     actions.append(
       smallButton('New', 'Start a new round', () => void this.newRound()),
-      smallButton('Open', 'Open a saved round', () => void this.openRound()),
+      smallButton('Open', 'Open a saved round or an Excel flow (.xlsx)', () => void this.openRound()),
       smallButton('Save', 'Save this round (flow + speech docs) — Ctrl+Alt+Shift+S', () => void this.saveRound()),
+      smallButton('Export ▸', 'Export the flow to Excel or PDF', () => void this.exportFlow()),
       smallButton('Speech doc', 'Create a new speech doc for this round', () => this.deps.newSpeechDocument()),
       smallButton('✕', 'Hide the flow (Ctrl+Shift+L)', () => this.setVisible(false)),
     );
@@ -543,9 +545,16 @@ export class LedgerController {
   }
 
   async openRound(): Promise<void> {
-    if (!(await this.confirmDiscard())) return;
-    const file = await getHost().openFile({ filters: [{ name: 'Ledger round', extensions: [ROUND_FILE_EXTENSION] }] });
+    const file = await getHost().openFile({
+      filters: [
+        { name: 'Ledger round or Excel flow', extensions: [ROUND_FILE_EXTENSION, 'xlsx'] },
+        { name: 'Ledger round', extensions: [ROUND_FILE_EXTENSION] },
+        { name: 'Excel flow (Flexcel, Nimbus)', extensions: ['xlsx'] },
+      ],
+    });
     if (!file) return;
+    if (/\.xlsx$/i.test(file.name)) return this.importXlsx(file.name, file.bytes);
+    if (!(await this.confirmDiscard())) return;
     let round;
     try {
       round = decodeRound(file.bytes);
@@ -565,6 +574,121 @@ export class LedgerController {
     for (const d of round.docs) await this.reopenDoc(d);
     this.setClean();
     this.pane.focus();
+  }
+
+  /** Excel flow → a new round, or (after asking) extra sheets in this one. */
+  private async importXlsx(name: string, bytes: Uint8Array): Promise<void> {
+    let flow;
+    try {
+      flow = xlsxToFlow(bytes);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Couldn't read that workbook.");
+      return;
+    }
+    const hasContent = this.store.get().sheets.some((s) => s.rows.some((r) => r.some((c) => !isEmptyCell(c))));
+    let mode: 'merge' | 'new' | null = 'new';
+    if (hasContent) {
+      mode = await promptForChoice<'merge' | 'new'>({
+        message: `Import ${flow.sheets.length} sheet(s) from ${name}`,
+        choices: [
+          { value: 'merge', label: 'Add to this round', primary: true },
+          { value: 'new', label: 'Open as a new round' },
+        ],
+      });
+    }
+    if (!mode) return;
+    if (mode === 'merge') {
+      const merged = { ...this.store.get(), sheets: [...this.store.get().sheets, ...flow.sheets], activeSheetId: flow.activeSheetId };
+      this.store.load(merged);
+      this.markDirty();
+    } else {
+      if (!(await this.confirmDiscard())) return;
+      const round = createRound();
+      this.info = round.info;
+      this.store.load(flow);
+      this.docs = [];
+      this.fileHandle = null;
+      this.fileName = null;
+      this.progress = round.progress;
+      this.pendingSegment = null;
+      this.pane.setCurrentSpeech(null);
+      this.markDirty();
+    }
+    this.setVisible(true);
+    showToast(`Imported ${flow.sheets.length} sheet(s) from ${name}`);
+    this.pane.focus();
+  }
+
+  async exportFlow(): Promise<void> {
+    const choice = await promptForChoice<'xlsx' | 'pdf'>({
+      message: 'Export the flow',
+      choices: [
+        { value: 'xlsx', label: 'Excel (.xlsx)', primary: true },
+        { value: 'pdf', label: 'PDF / Print' },
+      ],
+    });
+    if (choice === 'xlsx') {
+      try {
+        const base = (this.fileName ?? roundFilename(this.info)).replace(/\.[^.]+$/, '');
+        const res = await getHost().saveAs(`${base}.xlsx`, flowToXlsx(this.store.get()), {
+          filters: [{ name: 'Excel workbook', extensions: ['xlsx'] }],
+        });
+        if (res) showToast(`Exported ${res.name}`);
+      } catch (err) {
+        showToast(`Couldn't export: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    } else if (choice === 'pdf') {
+      this.printFlow();
+    }
+  }
+
+  /** Static tables of every sheet, shown only while printing. */
+  private printFlow(): void {
+    document.querySelector('.ldg-print')?.remove();
+    const root = document.createElement('div');
+    root.className = 'ldg-print';
+    const title = document.createElement('h1');
+    title.textContent = this.titleEl.textContent ?? 'Flow';
+    root.append(title);
+    for (const sheet of this.store.get().sheets) {
+      let last = -1;
+      sheet.rows.forEach((r, i) => {
+        if (r.some((c) => !isEmptyCell(c))) last = i;
+      });
+      const sec = document.createElement('section');
+      const h = document.createElement('h2');
+      h.textContent = sheet.name;
+      const table = document.createElement('table');
+      const head = table.createTHead().insertRow();
+      for (const c of sheet.columns) {
+        const th = document.createElement('th');
+        th.textContent = c.id;
+        th.dataset['side'] = c.side;
+        head.append(th);
+      }
+      const body = table.createTBody();
+      for (const row of sheet.rows.slice(0, last + 1)) {
+        const tr = body.insertRow();
+        row.forEach((cell, ci) => {
+          const td = tr.insertCell();
+          td.textContent = cell.text;
+          td.dataset['side'] = sheet.columns[ci]?.side ?? 'aff';
+          if (cell.bold) td.classList.add('ldg-print-bold');
+          if (cell.status) td.dataset['status'] = cell.status;
+        });
+      }
+      sec.append(h, table);
+      root.append(sec);
+    }
+    document.body.append(root);
+    document.body.classList.add('ldg-printing');
+    const done = () => {
+      document.body.classList.remove('ldg-printing');
+      root.remove();
+      window.removeEventListener('afterprint', done);
+    };
+    window.addEventListener('afterprint', done);
+    window.print();
   }
 
   private async reopenDoc(d: RoundDoc): Promise<void> {
