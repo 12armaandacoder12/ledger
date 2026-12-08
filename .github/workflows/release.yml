@@ -73,7 +73,16 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           shopt -s nullglob
-          files=(apps/desktop/release/*.dmg apps/desktop/release/*-mac.zip apps/desktop/release/Ledger-Setup-*.exe)
-          if [ ${#files[@]} -eq 0 ]; then echo "No installers were built" >&2; exit 1; fi
+          installers=(apps/desktop/release/*.dmg apps/desktop/release/*-mac.zip apps/desktop/release/Ledger-Setup-*.exe)
+          if [ ${#installers[@]} -eq 0 ]; then echo "No installers were built" >&2; exit 1; fi
+          # Auto-update metadata: electron-updater reads latest.yml (Windows)
+          # / latest-mac.yml (Mac) from the newest release to find the
+          # installer, its sha512 and size; the .blockmap files let it
+          # download only the changed blocks. The `publish` block in
+          # apps/desktop/package.json makes electron-builder write these
+          # even with --publish never.
+          metadata=(apps/desktop/release/latest*.yml apps/desktop/release/*.blockmap)
+          if [ ${#metadata[@]} -eq 0 ]; then echo "No update metadata (latest*.yml) was written" >&2; exit 1; fi
+          files=("${installers[@]}" "${metadata[@]}")
           ls -la "${files[@]}"
           gh release upload "$TAG" "${files[@]}" --clobber
