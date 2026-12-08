@@ -343,7 +343,31 @@ export interface Host {
    *  that cannot tell answer true, so a window's open set is never
    *  thrown away by mistake. */
   isAppQuitting(): boolean;
+  /** Read-only GET of a public https://www.tabroom.com page (Ledger round
+   *  setup). Desktop fetches from main (no cookies, no credentials);
+   *  the web host can't (CORS) and answers `unsupported`. Optional so
+   *  hosts without it are still Hosts. */
+  tabroomFetch?(url: string): Promise<TabroomFetchResult>;
 }
+
+/** Result of `Host.tabroomFetch`. Mirrors apps/desktop/src/tabroom-fetch.ts. */
+export type TabroomFetchResult =
+  | { ok: true; url: string; status: number; html: string }
+  | {
+      ok: false;
+      error:
+        | 'blocked'
+        | 'login-required'
+        | 'timeout'
+        | 'network'
+        | 'http'
+        | 'too-large'
+        | 'busy'
+        | 'unsupported';
+      message: string;
+      status?: number;
+      url?: string;
+    };
 
 /** Payload exchanged between a spawning window and the freshly-
  *  spawned one. Carries enough provenance for the new window's

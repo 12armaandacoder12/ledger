@@ -81,6 +81,7 @@ import {
   type RoundProgress,
   type RoundStage,
 } from '../round/round-flow.js';
+import { judgeNames, openParadigm, openTabroomSetup, recordJudgeRound } from '../round/tabroom-panel.js';
 import './flow.css';
 
 export interface LedgerDeps {
@@ -199,6 +200,8 @@ export class LedgerController {
       onDecision: (v) => this.setInfo({ decision: this.info.decision === v ? '' : v }),
       onDocOut: (anchor) => this.showDocOutMenu(anchor),
       onMode: () => void this.pickMode(false),
+      onTabroom: () => void this.setupFromTabroom(),
+      onParadigm: (anchor) => this.showParadigm(anchor),
     });
     const paneRoot = document.createElement('div');
     paneRoot.className = 'ldg-pane-root';
@@ -859,6 +862,7 @@ export class LedgerController {
       prepRunning,
       result: this.info.result,
       decision: this.info.decision,
+      judge: this.info.judge,
     });
   }
 
@@ -876,7 +880,42 @@ export class LedgerController {
 
   private setInfo(patch: Partial<RoundInfo>): void {
     this.info = normalizeInfo({ ...this.info, ...patch });
+    this.rememberJudgeRound();
     this.markDirty();
+  }
+
+  /** Keep "your record in front of this judge" current once there's a result. */
+  private rememberJudgeRound(): void {
+    if (currentMode() === 'judge' || !this.info.result || !this.info.judge.trim()) return;
+    try {
+      recordJudgeRound(this.info);
+    } catch {
+      /* storage full or unavailable: the round file still has it */
+    }
+  }
+
+  /** "Set up from Tabroom": fill tournament, round, side, opponent and judge. */
+  private async setupFromTabroom(): Promise<void> {
+    const fill = await openTabroomSetup(() => {});
+    if (!fill) return;
+    const room = fill.room ? `Room ${fill.room}${fill.flight ? `, flight ${fill.flight}` : ''}` : '';
+    const notes = room && !this.info.notes.includes(room) ? (this.info.notes ? `${room}
+${this.info.notes}` : room) : this.info.notes;
+    this.setInfo({ ...fill.info, notes });
+    showToast(`Round set up: ${roundFilename(this.info).replace(/\.[^.]+$/, '')}`);
+  }
+
+  /** Paradigm panel for the judge (a menu first when there's a panel of judges). */
+  private showParadigm(anchor: HTMLElement): void {
+    const names = judgeNames(this.info.judge);
+    if (names.length <= 1) {
+      openParadigm(names[0] ?? this.info.judge);
+      return;
+    }
+    this.showMenu(
+      anchor,
+      names.map((n) => [n, () => void openParadigm(n)] as [string, () => void]),
+    );
   }
 
   /** Round bar → start that segment's timer. The timer handler does the rest. */
@@ -913,6 +952,9 @@ export class LedgerController {
       case 'result':
       case 'decision':
         await this.editRoundInfo();
+        return;
+      case 'tabroom':
+        await this.setupFromTabroom();
         return;
       case 'preflow':
         await this.preflowOpponent();
@@ -970,6 +1012,15 @@ export class LedgerController {
   }
 
   private showDocOutMenu(anchor: HTMLElement): void {
+    this.showMenu(anchor, [
+      ['Save speech doc as .docx', () => void this.saveSendReadyDoc(false)],
+      ['Save as .docx without analytics', () => void this.saveSendReadyDoc(true)],
+      [this.info.emailChain ? 'Copy email chain' : 'Add email chain…', () => void this.copyEmailChain()],
+    ]);
+  }
+
+  /** A small dropdown under `anchor`. */
+  private showMenu(anchor: HTMLElement, items: Array<[string, () => void]>): void {
     document.querySelector('.ldg-menu')?.remove();
     const menu = document.createElement('div');
     menu.className = 'ldg-menu';
@@ -985,9 +1036,7 @@ export class LedgerController {
       });
       menu.append(b);
     };
-    item('Save speech doc as .docx', () => void this.saveSendReadyDoc(false));
-    item('Save as .docx without analytics', () => void this.saveSendReadyDoc(true));
-    item(this.info.emailChain ? 'Copy email chain' : 'Add email chain…', () => void this.copyEmailChain());
+    for (const [label, run] of items) item(label, run);
     const r = anchor.getBoundingClientRect();
     menu.style.left = `${Math.round(r.left)}px`;
     menu.style.top = `${Math.round(r.bottom + 4)}px`;

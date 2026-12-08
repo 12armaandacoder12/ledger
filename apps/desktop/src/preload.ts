@@ -1014,6 +1014,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('host:flow-create', templatePath),
   /** Pre-warm the persistent PowerShell host (no Excel interaction). */
   flowStartHost: (): Promise<Record<string, unknown>> => ipcRenderer.invoke('host:flow-start'),
+  /** Read-only GET of a public https://www.tabroom.com page, done in main
+   *  (allow-listed host, no cookies/credentials). See tabroom-fetch.ts. */
+  tabroomFetch: (url: string): Promise<Record<string, unknown>> => ipcRenderer.invoke('tabroom:fetch', url),
   /** Plugin bridge (plugin API v1 — see the plugin API spec). Jump
    *  broadcast + flow-app discovery/POST relay resolve through main;
    *  the jump request/result pair mirrors the external-insert pair

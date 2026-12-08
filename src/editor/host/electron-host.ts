@@ -12,7 +12,7 @@ import type { LearnOp } from '../learn-store.js';
 import type { MenuRecentsPayload } from '../menu-recents.js';
 import type { UpdateChipState } from '../update-chip.js';
 import type { WindowPlaceRequest } from '../window-placement-commands.js';
-import type { DiskBase, CloudProvider } from './types.js';
+import type { DiskBase, CloudProvider, TabroomFetchResult } from './types.js';
 export type ClaimResult = 'fresh' | 'journaled' | 'changed' | 'unknown';
 import type {
   FileFilter,
@@ -219,6 +219,9 @@ interface ElectronAPI {
   flowPull?(): Promise<FlowResult>;
   flowCreate?(templatePath?: string): Promise<FlowResult>;
   flowStartHost?(): Promise<FlowResult>;
+  /** Public Tabroom page fetch (main process). Optional so an older
+   *  preload tolerates its absence. */
+  tabroomFetch?(url: string): Promise<TabroomFetchResult>;
   /** Card-cutter local plugin (experimental; optional so an older
    *  preload tolerates its absence). */
   cardCutterPickFile?(): Promise<string | null>;
@@ -681,6 +684,13 @@ export class ElectronHost implements Host {
   }
   async flowStartHost(): Promise<FlowResult> {
     return (await api().flowStartHost?.()) ?? { ok: false, error: 'unsupported' };
+  }
+
+  /** Public Tabroom page fetch, done in main (renderer CORS blocks it). */
+  async tabroomFetch(url: string): Promise<TabroomFetchResult> {
+    const fn = api().tabroomFetch;
+    if (!fn) return { ok: false, error: 'unsupported', message: 'This Ledger build can’t load Tabroom pages.' };
+    return fn(url);
   }
 
   /** Card-cutter local plugin: pick the engine file / load it from disk

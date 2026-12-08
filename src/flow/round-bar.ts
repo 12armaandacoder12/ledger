@@ -21,6 +21,8 @@ export interface RoundBarState {
   prepRunning: 'aff' | 'neg' | null;
   result: '' | 'W' | 'L';
   decision: '' | 'aff' | 'neg';
+  /** The round's judge field ("" when unknown). */
+  judge: string;
 }
 
 export interface RoundBarHost {
@@ -32,6 +34,8 @@ export interface RoundBarHost {
   onDecision(v: 'aff' | 'neg'): void;
   onDocOut(anchor: HTMLElement): void;
   onMode(): void;
+  onTabroom(): void;
+  onParadigm(anchor: HTMLElement): void;
 }
 
 const STAGES: Array<[RoundStage, string]> = [
@@ -76,6 +80,16 @@ export class RoundBar {
     mode.className = 'ldg-rb-mode';
     top.append(stages, mode);
     if (s.mode !== 'judge') {
+      if (s.progress.stage === 'before') {
+        const tr = button('Tabroom', 'Set up this round from a Tabroom pairings link', () => this.host.onTabroom());
+        tr.className = 'ldg-rb-tabroom';
+        top.append(tr);
+      }
+      if (s.judge.trim()) {
+        const pp = button('Paradigm', `Judge paradigm and your notes: ${s.judge}`, () => this.host.onParadigm(pp));
+        pp.className = 'ldg-rb-paradigm';
+        top.append(pp);
+      }
       const out = button('Doc out', 'Save the speech doc as .docx for the email chain, or copy the chain', () =>
         this.host.onDocOut(out),
       );

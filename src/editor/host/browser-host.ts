@@ -20,6 +20,7 @@ import type {
   SaveAsOptions,
   SaveResult,
   SpawnWindowPayload,
+  TabroomFetchResult,
 } from './types.js';
 
 const LEARN_STORE_KEY = 'pmd-learn-store';
@@ -685,6 +686,12 @@ export class BrowserHost implements Host {
     } catch {
       return null;
     }
+  }
+
+  /** Stub: a browser tab can't read tabroom.com (CORS), so Tabroom setup
+   *  falls back to "Open on Tabroom". */
+  async tabroomFetch(): Promise<TabroomFetchResult> {
+    return { ok: false, error: 'unsupported', message: 'Loading Tabroom pages needs the Ledger desktop app.' };
   }
 
   isAppQuitting(): boolean {

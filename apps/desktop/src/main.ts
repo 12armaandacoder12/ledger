@@ -49,6 +49,7 @@ import { autoUpdater } from 'electron-updater';
 import { bundlePathFromExe, launchSwapHelper, macBundleSelfUpdatable } from './mac-swap-update.js';
 import { registerVoiceIpc } from './voice/ipc';
 import { registerFlowIpc } from './flow-bridge.js';
+import { registerTabroomIpc } from './tabroom-fetch.js';
 import { registerPairingIpc, relayUrl } from './pairing-ipc.js';
 import { LITE_BUILD } from './lite-build.js';
 import {
@@ -140,7 +141,12 @@ import { hardenStdio } from './stdio-harden.js';
 // main-process crash dialog. Nothing may log before this line.
 hardenStdio();
 
-const DEV_SERVER_URL = 'http://localhost:5173';
+// LEDGER_DEV_SERVER_URL (dev only): point an unpackaged build at another
+// local Vite port, so two worktrees can run their own renderers side by side.
+const DEV_SERVER_URL = (() => {
+  const env = process.env['LEDGER_DEV_SERVER_URL'];
+  return !app.isPackaged && env && /^http:\/\/localhost:\d+$/.test(env) ? env : 'http://localhost:5173';
+})();
 
 /** Where the app's own pages come from: the Vite dev server in development,
  *  the packaged renderer files otherwise. Used by the navigation guard. */
@@ -2863,6 +2869,7 @@ registerVoiceIpc();
 
 // Verbatim Flow bridge (Windows COM → Excel). No-ops off Windows.
 registerFlowIpc();
+registerTabroomIpc();
 
 // cardmirror-bridge plugin surface (plugin API v1): jump broadcast via
 // the fast-paste bridge, plus flow-app discovery / POST relay from the

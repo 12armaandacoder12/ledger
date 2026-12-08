@@ -1,0 +1,2169 @@
+
+
+	<!DOCTYPE html>
+
+	<meta
+		http-equiv = "Content-Type"
+		content    = "text/html; charset=UTF-8"
+	/>
+	<meta
+		name    = "viewport"
+		content = "width=device-width, initial-scale=1"
+	>
+
+	<meta http-equiv="content-language" content="en" />
+
+	<html>
+
+		<head>
+			<link rel="stylesheet" type="text/css" href="/lib/css/reset.css">
+			<link rel="stylesheet" type="text/css" href="/lib/css/jqueryui.css">
+			<link rel="stylesheet" type="text/css" href="/lib/css/fonts/fonts.css">
+			<link rel="stylesheet" type="text/css" href="/lib/css/select2.min.css">
+			<link rel="stylesheet" type="text/css" href="/lib/css/uniform.css">
+			<link rel="stylesheet" type="text/css" href="/lib/css/alertify.min.css">
+			<link rel="stylesheet" type="text/css" href="/lib/css/alertify-bootstrap.min.css">
+
+				<link
+					rel  = "stylesheet"
+					type = "text/css"
+					href = "/lib/css/tabroom.v45.css"
+				>
+
+
+
+			<title>
+				VLD Quarters 
+				
+				Tabroom.com
+			</title>
+				<script
+					type = "text/javascript"
+					src  = "/lib/javascript/tabroom.v48.min.js"
+				></script>
+
+			<script>
+
+				function toggleMobileMenu() {
+					$(`.menu`).toggleClass('nothidden');
+					fixVisual();
+				}
+
+				function toggleSearch() {
+					$(`#mobileSearch`).toggleClass('hidden');
+					$(`input#searchtext`).focus();
+				}
+
+				$(".alert").on('click', function(e){
+					e.preventDefault();
+					var href = this.href;
+					alertify.confirm("Are you sure?", function (e) {
+						if (e) {
+							window.location.href = href;
+						}
+					});
+				});
+
+
+					function updateLastAccess() {
+						return;
+					}
+
+				$(document).ready(function(){
+
+					updateLastAccess();
+
+					// put the focus on the first editable element.
+					$('*:input:enabled:visible:not(.notfirst):not(input[type="submit"]):first').focus();
+					$('.starthere').focus();
+
+					// Control-s gives you the search box
+					Mousetrap.bind('mod+s', function(e) {
+						$('#searchtext').focus();
+						return false;
+					});
+
+					// Sets up the little arrows to close and open the sidebars
+					$(".menu").prepend("<div class='shade openshade fa fa-forward'></div>");
+					$("#content").prepend("<div class='hidden shade closedshade fa fa-backward'></div>");
+
+					$(".shade").click( function() {
+						$(".menu").toggleClass("hidden");
+						$(".closedshade").toggleClass("hidden");
+						$(".main").toggleClass("mainfull");
+						$(".tabad_carousel").toggleClass("tabad_full");
+					});
+
+					// Scales any text to the size of its parent element that
+					// wants that
+					$(".scalefont").bigtext();
+
+					// adds zebra striping to elements, and resizes inputs to
+					// the size of their parent
+					fixVisual();
+				});
+			// Display notifications
+
+			$(document).ready(function() {
+
+				alertify.set('notifier','position', 'bottom-left');
+				alertify.defaults.transition   = "slide";
+				alertify.defaults.theme.ok     = "btn btn-primary";
+				alertify.defaults.theme.cancel = "btn btn-danger";
+				alertify.defaults.theme.input  = "form-control";
+
+
+
+
+
+
+
+
+
+			});
+			</script>
+
+				<script>
+					var _paq = window._paq = window._paq || [];
+					/* tracker methods like "setCustomDimension" should be called before "trackPageView" */
+					_paq.push(['trackPageView']);
+					_paq.push(['enableLinkTracking']);
+					(function() {
+						var u="https://analytics.speechanddebate.org/";
+						_paq.push(['setTrackerUrl', u+'matomo.php']);
+						_paq.push(['setSiteId', '4']);
+						var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];
+						g.async=true; g.src=u+'matomo.js'; s.parentNode.insertBefore(g,s);
+					})();
+				</script>
+
+			<meta
+				property = "og:image"
+				content  = "http://www.tabroom.com/lib/images/nsda-blue.png"
+			/>
+
+			<link
+				rel         = "manifest"
+				href        = "/lib/javascript/manifest.json"
+				crossorigin = "use-credentials"
+			/>
+
+	</head>
+	<body>
+		<div id="overlay">
+			<div id="header">
+				<div id="headerarch">
+					<span
+						id    = "logo"
+						title = "New year, new me... new Tabroom?  Stay tuned!"
+					>
+						<a
+							tabindex = "-1"
+							href     = "/index/index.mhtml"
+						>
+							<img
+								src = "/lib/images/tabroom-logo.png"
+								alt = "Tabroom.com by the National Speech and Debate Association"
+							>
+						</a>
+					</span>
+
+					<span id="toprow" class="grow">
+
+
+							<a
+								tabindex = "-1"
+								class    = "fa fa-2x fa-search loginicons smallsearch"
+								onClick  = "toggleSearch();";
+								id       = "mobile_search"
+								alt      = "Search Tournaments"
+								title    = "Search Tournaments"
+							></a>
+
+							
+	<span class="login">
+
+		<a
+			class   = "login-window"
+			onClick = "showLoginBox();"
+		>Login</a>
+
+		<div id="login-box" class="login-popup">
+
+			<div class="padbottomless marbottomless flexrow">
+				<h6 class="fivesixths semibold leftalign padleft">
+					Login to Tabroom
+				</h6>
+
+				<a
+					class="sixth close fa fa-times-circle fa-lg bluetext marright"
+					onClick = "hideLoginBox();"
+				>
+				</a>
+			</div>
+
+			<form
+				name   = "login"
+				action = "/user/login/login_save.mhtml"
+				method = "post"
+				class  = "signin"
+			>
+
+				<input
+					type  = "hidden"
+					name  = "salt"
+					value = "eYm7HGKR"
+				>
+
+				<input
+					type  = "hidden"
+					name  = "sha"
+					value = "$6$eYm7HGKR$u9jjhJDcfGwsr5tMSOADkWIGLqWZv4SOAMw8x/Ccbc2ZrZ/sNCXdLolGsjrxE2D2WnkMwkIaN/HzpS9r3KhEw."
+				>
+
+				<div class="full centeralign flexrow martop">
+					<span class="ninetenths marno padvertno padleft padright">
+						<input
+							type         = "text"
+							id           = "username"
+							name         = "username"
+							class        = "noresize full"
+							value        = ""
+							autocomplete = "on"
+							placeholder  = "Email address"
+						>
+					</span>
+				</div>
+
+				<div class="full centeralign flexrow">
+					<span class="ninetenths marno padvertno padleft padright">
+						<input
+							id          = "password"
+							name        = "password"
+							class       = "noresize full"
+							type        = "password"
+							value       = ""
+							placeholder = "Password"
+						>
+					</span>
+				</div>
+
+				<div class="full centeralign flexrow">
+					<span class="ninetenths marno padvertno padleft padright">
+						<input
+							type  = "submit"
+							value = "Login"
+							class = "noresize full"
+						>
+					</span>
+				</div>
+			</form>
+
+			<div class="full rightalign flexrow">
+				<a
+					class = "redtext italic martopmore rightalign full martopmore link-underline biggish"
+					href  = "/user/login/forgot.mhtml"
+
+				>Forgot your Password?</a>
+			</div>
+
+		</div>
+	</span>
+
+	<span class="signup">
+		<a tabindex="-1" href="/user/login/new_user.mhtml">
+			Sign Up
+		</a>
+	</span>
+
+
+
+
+							<span class='searchfilter'>
+
+								<form
+									action = "/index/search.mhtml"
+									method = "post"
+								>
+
+								<input
+									type  = "hidden"
+									name  = "tourn_id"
+									value = ""
+								>
+
+								<input
+									type  = "hidden"
+									name  = "caller"
+									value = "/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545952"
+								>
+									<span
+										id    = "search"
+										class = "full flexrow"
+										title = "Search for tournaments"
+									>
+										<span class='grow fourfifths nospace padright'>
+											<input
+												type           = "text"
+												name           = "search"
+												placeholder    = "SEARCH TOURNAMENTS"
+												autocomplete   = "off"
+												autocorrect    = "off"
+												autocapitalize = "off"
+												spellcheck     = "false"
+												id             = "searchtext"
+												class          = "notfirst noresize"
+												tabindex       = "-1"
+											>
+										</span>
+										<span class="centeralign">
+											<button
+												type  = "submit"
+												class = "fa fa-2x fa-search loginicons smallsearch"
+											> </button>
+										</span>
+									</span>
+								</form>
+							</span>
+
+
+						<span id="helpbutton" title="Tabroom Help" class="padleft">
+							<a
+								tabindex = "-1"
+								href     = "http://docs.tabroom.com"
+								target   = "_blank"
+								class    = "fa fa-question-circle fa-2x"
+							>
+							</a>
+						</span>
+
+					</span>
+				</div>
+
+
+
+					<div
+						class = "centeralign hidden"
+						id    = "mobileSearch"
+					>
+						<div class="ninetenths leftalign">
+
+							<form
+								action="/index/search.mhtml"
+								method="post"
+							>
+
+							<input
+								type  = "hidden"
+								name  = "caller"
+								value = "/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545952"
+							>
+								<span
+									id    = "mobile_searchbox"
+									class = "full flexrow blueborder"
+									title = "Search for tournaments"
+								>
+									<span class='grow fourfifths padright'>
+										<input
+											type           = "text"
+											name           = "search"
+											placeholder    = "Search tournaments by name"
+											autocomplete   = "off"
+											autocorrect    = "off"
+											autocapitalize = "off"
+											spellcheck     = "false"
+											id             = "mobile_searchtext"
+											class          = "notfirst"
+											tabindex       = "-1"
+										>
+									</span>
+									<span class="centeralign nospace">
+										<button
+											type  = "submit"
+											class = "fa fa-2x fa-search loginicons smallsearch"
+										>
+										</button>
+									</span>
+								</span>
+							</form>
+						</div>
+					</div>
+
+				<div class="flexrow menuright">
+
+				<span id="menus">
+						
+	<ul id="nav">
+
+		<li class="top">
+			<a
+				class = "centeralign top_link"
+				href  = "/"
+				title = "Home"
+			>
+				<span class="down text">
+					Home
+				</span>
+				<span class="down icon fa fa-home"></span>
+			</a>
+		</li>
+
+		<li class="top">
+
+			<a
+				class = "centeralign top_link"
+				href  = "/index/circuits.mhtml"
+				title = "Circuits"
+			>
+				<span class="down text">
+					Circuits
+				</span>
+				<span class="down icon fa fa-circle-o-notch"></span>
+			</a>
+		</li>
+
+		<li class="top">
+			<a
+				class = "centeralign top_link"
+				href  = "/index/results/"
+				title = "Results"
+			>
+				<span class="down text">
+					Results
+				</span>
+				<span class="down icon fa fa-trophy"></span>
+			</a>
+		</li>
+
+		<li class="top">
+			<a
+				class = "centeralign top_link"
+				href  = "/index/paradigm.mhtml"
+				title = "Results"
+			>
+				<span class="down text">
+					Paradigms
+				</span>
+				<span class="down icon fa fa-gavel"></span>
+			</a>
+		</li>
+
+		<li class="top">
+			<a
+				class = "centeralign top_link"
+				href  = "/index/help.mhtml"
+				title = "Help"
+			>
+				<span class="down text">
+					Help
+				</span>
+				<span class="down icon fa fa-info"></span>
+			</a>
+		</li>
+
+		<li class="top">
+			<a
+				class = "centeralign top_link"
+				href  = "/index/about.mhtml"
+				title = "About"
+			>
+				<span class="down text">
+					About
+				</span>
+				<span class="down icon fa fa-book"></span>
+			</a>
+		</li>
+
+	</ul>
+
+
+				</span>
+
+				<span class="hamburger">
+					<a
+						class="menuburger fa fa-xl fa-bars"
+						onClick="toggleMobileMenu();"
+					></a>
+				</span>
+
+				</div>
+
+			</div>
+
+
+
+	<div id="wrapper">
+		<div id="content">
+			
+	
+	<script>
+
+		function showEvent() {
+			const eventId = $(`#eventSelector`).val();
+			$(`.eventListing`).addClass('hidden');
+			if (eventId) {
+				$(`#${eventId}`).removeClass('hidden');
+			}
+		}
+
+		$(document).ready( () => {
+			showEvent();
+		});
+	</script>
+
+	<div class="menu">
+
+		<div class="sidenote">
+
+			<h4>Schematics</h4>
+
+			<div class="even full centeralign">
+				<select
+					name     = "eventSelector"
+					id       = "eventSelector"
+					onchange = 'showEvent();'
+				>
+					<option value=""></option>
+						<option value="388090"
+							
+						>Congressional Debate</option>
+						<option value="388096"
+							
+						>JV Public Forum</option>
+						<option value="388097"
+							
+						>Novice LD</option>
+						<option value="388098"
+							
+						>Novice Public Forum</option>
+						<option value="388102"
+							selected="selected"
+						>Varsity LD</option>
+						<option value="388103"
+							
+						>Varsity Public Forum</option>
+						<option value="388091"
+							
+						>Dramatic</option>
+						<option value="388092"
+							
+						>Duo Interp</option>
+						<option value="388093"
+							
+						>Extemp</option>
+						<option value="388094"
+							
+						>Humorous</option>
+						<option value="388095"
+							
+						>Informative</option>
+						<option value="388099"
+							
+						>Oral Interp</option>
+						<option value="388100"
+							
+						>Oratory</option>
+						<option value="388101"
+							
+						>Program Oral Interp</option>
+				</select>
+			</div>
+
+				<div class="padleft blueborderleft eventListing hidden" id="388090">
+
+
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545857"
+							>
+								CON
+								Session 1
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545858"
+							>
+								CON
+								Session 2
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545859"
+							>
+								CON
+								Session 3
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545860"
+							>
+								CON
+								Semis
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545861"
+							>
+								CON
+								Final
+							</a>
+
+
+				</div>
+				<div class="padleft blueborderleft eventListing hidden" id="388096">
+
+						<a
+							class = "blue full nowrap padleft"
+							href  = "/index/tourn/results/bracket.mhtml?tourn_id=40811&result_id=481610">
+							JVPF
+							Bracket
+						</a>
+
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545894"
+							>
+								JVPF
+								Round 1
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545895"
+							>
+								JVPF
+								Round 2
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545896"
+							>
+								JVPF
+								Round 3
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545897"
+							>
+								JVPF
+								Round 4
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545898"
+							>
+								JVPF
+								Round 5
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545899"
+							>
+								JVPF
+								Round 6
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545900"
+							>
+								JVPF
+								Doubles
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545901"
+							>
+								JVPF
+								Octos
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545902"
+							>
+								JVPF
+								Quarters
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545903"
+							>
+								JVPF
+								Semis
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545904"
+							>
+								JVPF
+								Final
+							</a>
+
+
+				</div>
+				<div class="padleft blueborderleft eventListing hidden" id="388097">
+
+						<a
+							class = "blue full nowrap padleft"
+							href  = "/index/tourn/results/bracket.mhtml?tourn_id=40811&result_id=481622">
+							NLD
+							Bracket
+						</a>
+
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545905"
+							>
+								NLD
+								Round 1
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545906"
+							>
+								NLD
+								Round 2
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545907"
+							>
+								NLD
+								Round 3
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545908"
+							>
+								NLD
+								Round 4
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545909"
+							>
+								NLD
+								Round 5
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545910"
+							>
+								NLD
+								Round 6
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545912"
+							>
+								NLD
+								Octos
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545913"
+							>
+								NLD
+								Quarters
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545914"
+							>
+								NLD
+								Semis
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545915"
+							>
+								NLD
+								Final
+							</a>
+
+
+				</div>
+				<div class="padleft blueborderleft eventListing hidden" id="388098">
+
+						<a
+							class = "blue full nowrap padleft"
+							href  = "/index/tourn/results/bracket.mhtml?tourn_id=40811&result_id=481616">
+							NPF
+							Bracket
+						</a>
+
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545916"
+							>
+								NPF
+								Round 1
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545917"
+							>
+								NPF
+								Round 2
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545918"
+							>
+								NPF
+								Round 3
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545919"
+							>
+								NPF
+								Round 4
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545920"
+							>
+								NPF
+								Round 5
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545921"
+							>
+								NPF
+								Round 6
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545922"
+							>
+								NPF
+								Octos
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545923"
+							>
+								NPF
+								Quarters
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545924"
+							>
+								NPF
+								Semis
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545925"
+							>
+								NPF
+								Final
+							</a>
+
+
+				</div>
+				<div class="padleft blueborderleft eventListing hidden" id="388102">
+
+						<a
+							class = "blue full nowrap padleft"
+							href  = "/index/tourn/results/bracket.mhtml?tourn_id=40811&result_id=481639">
+							VLD
+							Bracket
+						</a>
+
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545944"
+							>
+								VLD
+								Round 1
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545945"
+							>
+								VLD
+								Round 2
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545946"
+							>
+								VLD
+								Round 3
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545947"
+							>
+								VLD
+								Round 4
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545948"
+							>
+								VLD
+								Round 5
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545949"
+							>
+								VLD
+								Round 6
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545950"
+							>
+								VLD
+								Doubles
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545951"
+							>
+								VLD
+								Octs
+							</a>
+							<a
+								class="dkblue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545952"
+							>
+								VLD
+								Quarters
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545953"
+							>
+								VLD
+								Semis
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545954"
+							>
+								VLD
+								Final
+							</a>
+
+
+				</div>
+				<div class="padleft blueborderleft eventListing hidden" id="388103">
+
+						<a
+							class = "blue full nowrap padleft"
+							href  = "/index/tourn/results/bracket.mhtml?tourn_id=40811&result_id=481644">
+							VPF
+							Bracket
+						</a>
+
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545955"
+							>
+								VPF
+								Round 1
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545956"
+							>
+								VPF
+								Round 2
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545957"
+							>
+								VPF
+								Round 3
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545958"
+							>
+								VPF
+								Round 4
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545959"
+							>
+								VPF
+								Round 5
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545960"
+							>
+								VPF
+								Round 6
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545961"
+							>
+								VPF
+								Triples
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545962"
+							>
+								VPF
+								Doubles
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545963"
+							>
+								VPF
+								Octos
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545964"
+							>
+								VPF
+								Quarters
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545965"
+							>
+								VPF
+								Semis
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545966"
+							>
+								VPF
+								Final
+							</a>
+
+
+				</div>
+				<div class="padleft blueborderleft eventListing hidden" id="388091">
+
+
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1618022"
+							>
+								DI
+								Round 1
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545863"
+							>
+								DI
+								Round 2
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545865"
+							>
+								DI
+								Round 3
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1618023"
+							>
+								DI
+								Round 4
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545866"
+							>
+								DI
+								Quarter
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545867"
+							>
+								DI
+								Semi
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545868"
+							>
+								DI
+								Final
+							</a>
+
+
+				</div>
+				<div class="padleft blueborderleft eventListing hidden" id="388092">
+
+
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1618024"
+							>
+								Duo
+								Round 1
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545870"
+							>
+								Duo
+								Round 2
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1618025"
+							>
+								Duo
+								Round 3
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545872"
+							>
+								Duo
+								Round 4
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545873"
+							>
+								Duo
+								Semi
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545874"
+							>
+								Duo
+								Final
+							</a>
+
+
+				</div>
+				<div class="padleft blueborderleft eventListing hidden" id="388093">
+
+
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1618026"
+							>
+								Ext
+								Round 1
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545875"
+							>
+								Ext
+								Round 2
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1618027"
+							>
+								Ext
+								Round 3
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545877"
+							>
+								Ext
+								Round 4
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545879"
+							>
+								Ext
+								Quarter
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545880"
+							>
+								Ext
+								Semi
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545881"
+							>
+								Ext
+								Final
+							</a>
+
+
+				</div>
+				<div class="padleft blueborderleft eventListing hidden" id="388094">
+
+
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1618028"
+							>
+								HI
+								Round 1
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545882"
+							>
+								HI
+								Round 2
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545883"
+							>
+								HI
+								Round 3
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545884"
+							>
+								HI
+								Round 4
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545886"
+							>
+								HI
+								Semi
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1621014"
+							>
+								HI
+								Final
+							</a>
+
+
+				</div>
+				<div class="padleft blueborderleft eventListing hidden" id="388095">
+
+
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545888"
+							>
+								INF
+								Round 1
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545889"
+							>
+								INF
+								Round 2
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545890"
+							>
+								INF
+								Round 3
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545891"
+							>
+								INF
+								Round 4
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545893"
+							>
+								INF
+								Semi
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1620810"
+							>
+								INF
+								Finals
+							</a>
+
+
+				</div>
+				<div class="padleft blueborderleft eventListing hidden" id="388099">
+
+
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545927"
+							>
+								OI
+								Round 1
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1618029"
+							>
+								OI
+								Round 2
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545929"
+							>
+								OI
+								Round 3
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1618030"
+							>
+								OI
+								Round 4
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1620811"
+							>
+								OI
+								Quarter
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545930"
+							>
+								OI
+								Semi
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1621013"
+							>
+								OI
+								Final
+							</a>
+
+
+				</div>
+				<div class="padleft blueborderleft eventListing hidden" id="388100">
+
+
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545932"
+							>
+								OO
+								Round 1
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545933"
+							>
+								OO
+								Round 2
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545934"
+							>
+								OO
+								Round 3
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545935"
+							>
+								OO
+								Round 4
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545936"
+							>
+								OO
+								Quarter
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545937"
+							>
+								OO
+								Semi
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545938"
+							>
+								OO
+								Final
+							</a>
+
+
+				</div>
+				<div class="padleft blueborderleft eventListing hidden" id="388101">
+
+
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545939"
+							>
+								POI
+								Round 1
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545941"
+							>
+								POI
+								Round 2
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1618031"
+							>
+								POI
+								Round 3
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1618032"
+							>
+								POI
+								Round 4
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1545943"
+							>
+								POI
+								Semi
+							</a>
+							<a
+								class="blue full nowrap padleft"
+								href="/index/tourn/postings/round.mhtml?tourn_id=40811&round_id=1620812"
+							>
+								POI
+								Final
+							</a>
+
+
+				</div>
+				<h5>Published Judge Pools</h5>
+				<div class="padleft blueborderleft">
+						<a
+							class="blue full"
+							href="jpool.mhtml?tourn_id=40811&jpool_id=135189"
+						>
+							NLD Runoff
+						</a>
+						<a
+							class="blue full"
+							href="jpool.mhtml?tourn_id=40811&jpool_id=135172"
+						>
+							IE Elim Judges
+						</a>
+						<a
+							class="blue full"
+							href="jpool.mhtml?tourn_id=40811&jpool_id=135150"
+						>
+							Judges for Elims on Sunday
+						</a>
+						<a
+							class="blue full"
+							href="jpool.mhtml?tourn_id=40811&jpool_id=142314"
+						>
+							Judges FREE on Sunday
+						</a>
+						<a
+							class="blue full"
+							href="jpool.mhtml?tourn_id=40811&jpool_id=135142"
+						>
+							SAT Even
+						</a>
+						<a
+							class="blue full"
+							href="jpool.mhtml?tourn_id=40811&jpool_id=135143"
+						>
+							SAT Odd
+						</a>
+				</div>
+
+		</div>
+	</div>
+
+
+
+
+	<div class="main" title="debate 388102">
+
+		
+	<h2 class="centeralign marno">
+		Princeton Classic
+	</h2>
+
+	<h5 class="full centeralign marno">
+		2026
+		&mdash;
+		Princeton,
+		NJ/US
+	</h5>
+
+
+
+
+        
+
+		<ul id="tabnav">
+
+			<li class="">
+				 <a href="/index/tourn/main.mhtml?tourn_id=40811"
+				 	>Invite</a>
+			</li>
+
+
+
+				<li class="">
+					 <a href="/index/tourn/fields.mhtml?tourn_id=40811"
+					 	>Entries</a>
+				</li>
+
+				<li class="
+				">
+					 <a href="/index/tourn/judges.mhtml?tourn_id=40811"
+					 	>Judges</a>
+				</li>
+
+
+				<li class="selected">
+					 <a href="/index/tourn/postings/index.mhtml?tourn_id=40811"
+					 	>Pairings</a>
+				</li>
+
+				<li class="">
+					 <a href="/index/tourn/updates/index.mhtml?tourn_id=40811"
+					 	>Live Updates</a>
+				</li>
+
+				<li class="">
+					 <a href="/index/tourn/results/index.mhtml?tourn_id=40811"
+					 >Results</a>
+				</li>
+
+
+		</ul>
+
+
+
+
+
+
+
+
+					
+	<div class="flexrow">
+
+		<span class="grow third">
+			<h4>VLD Quarters</h4>
+		</span>
+
+		<span class="semibold half">
+			<div
+				class = "nospace flexrow"
+				style = "justify-content: center;"
+			>
+				<span class='start half grow'>
+					<div class="full centeralign smallish ltborderbottom nospace padbottomless orangetext">
+						Rounds Start
+					</div>
+
+						<div class="flexrow nospace bluetext centeralign smallish">
+							<span class="grow twothirds padleft padright">
+								Sun 1:45 PM
+							</span>
+						</div>
+				</span>
+
+			</div>
+
+		</span>
+
+		<span
+			id    = "1545952_buttonarea"
+			class = "tenth rightalign"
+		></span>
+	</div>
+
+
+	
+
+	<script type="text/javascript">
+
+        $(document).ready(function() {
+
+			$("#1545952").tablesorter({
+				cssAsc              : "sortup",
+				cssDesc             : "sortdown",
+				cssHeader           : "sortable",
+				sortInitialOrder    : "desc",
+				ignoreCase          : true,
+				saveFileName        : "1545952.csv",
+				sortLocaleCompare   : true,
+				widgets             : ['zebra', 'columns', 'stickyHeaders', 'print', 'output', 'resizable'],
+				textExtraction      : "basic",
+				textAttribute       : 'data-text',
+				initialized         : function(table) {
+					$(".focushere").focus();
+				},
+				widgetOptions : {
+					columns          : [ "primary", "secondary", "tertiary" ],
+					print_rows       : "f",
+					print_columns    : "v",
+					print_now        : true,
+					print_styleSheet : "/lib/css/print.css",
+					output_saveRows      : "visible",
+					output_delivery      : "download",
+					output_saveFileName  : "Tabroom-1545952.csv",
+					resizable            : false,
+
+				}
+			});
+
+
+				var printButtonHTML = `
+					<button
+						id       = 'print_1545952'
+						tabindex = '-1'
+						class    = 'notfirst printbutton buttonwhite redtext fa fa-sm fa-print marleft'
+					>`;
+
+				var outputButtonHTML = `
+					<button
+						id       = 'output_1545952'
+						tabindex = '-1'
+						class    = 'notfirst printbutton buttonwhite greentext fa fa-sm fa-file-excel-o marleft'
+					>`;
+
+				if ( $("#1545952_buttonarea").length) {
+
+						$("#1545952_buttonarea").append(printButtonHTML);
+
+					$("#1545952_buttonarea").append(outputButtonHTML);
+
+				} else {
+
+					var beginButtonRow = "<span id='1545952_buttonarea' class='nospace half rightalign right'>";
+					var endButtonRow = "</span>";
+
+					$("#1545952")
+						.before(beginButtonRow+outputButtonHTML+printButtonHTML+endButtonRow);
+				}
+
+				$("#1545952_buttonarea").on(
+					'click',
+					'#print_1545952',
+					function() {
+						$("#1545952").trigger("printTable");
+						return false;
+					}
+				);
+
+				$("#1545952_buttonarea").on(
+					'click',
+					'#output_1545952',
+					function() {
+
+						$(".hiddencsv").addClass('yo');
+						$(".hide_fromcsv").addClass('hiddencsv');
+						$(".yo").removeClass('hiddencsv');
+
+						$(".hidden_fromcsv .hiddencsv .yo").promise().done( function() {
+							$("#1545952").trigger("outputTable");
+						});
+
+						$(".hide_fromcsv").removeClass('hiddencsv');
+						$(".yo").addClass('hiddencsv');
+						$(".hiddencsv").removeClass('yo');
+
+						return false;
+					}
+				);
+
+			$(`table.hasResizable`).on('resize', resizeTable);
+			resizeTable();
+		});
+
+		function resizeTable() {
+			$('table').trigger('applyWidgets');
+			$('table').trigger('update', [true]);
+		}
+
+	</script>
+
+
+	<table id="1545952">
+
+		<thead>
+
+		<tr class="yellowrow smallish padless">
+
+
+			<th class="centeralign ">
+				Room
+			</th>
+
+
+				<th class="centeralign ">
+				</th>
+
+				<th class="centeralign ">
+				</th>
+
+
+				<th class="centeralign smallish">
+					Judging
+				</th>
+
+
+
+		</tr>
+		</thead>
+
+		<tbody>
+				<tr class="smallish">
+
+
+
+					<td class="nospace">
+
+							<div class='flexrow flexwrap padleftless padrightless hover'>
+									<a
+										class  = "full marno white bluetext semibold padvertless"
+										href   = "https://maps.app.goo.gl/JHStGfUe76FzzHcf8"
+										target = "_blank"
+									>
+										<icon class="greentext fa fa-xs invert marno fa-map-o"></icon>
+
+								Wallace 001
+
+								
+
+									</a>
+
+							</div>
+					</td>
+
+
+					<td class="nospace">
+
+
+								<a
+									class = "white smallish nospace padleft padright
+										
+									"
+									href  = "/index/tourn/postings/entry_record.mhtml?tourn_id=40811&entry_id=7498071"
+								>
+									Bronx Science GP
+								</a>
+
+					</td>
+
+					<td class="nospace">
+
+
+								<a
+									class = "white smallish nospace padleft padright
+										
+									"
+									href  = "/index/tourn/postings/entry_record.mhtml?tourn_id=40811&entry_id=7461912"
+								>
+									Harrison GM
+								</a>
+
+					</td>
+<td>								<a
+									class = "full white smallish padtopless padbottomless padleft
+										
+									"
+									href  = "judge.mhtml?judge_id=2943445&tourn_id=40811"
+								>
+									
+									Jensen, Reese 
+								</a>
+								<a
+									class = "full white smallish padtopless padbottomless padleft
+										
+									"
+									href  = "judge.mhtml?judge_id=2979507&tourn_id=40811"
+								>
+									
+									Orr, Noel 
+								</a>
+								<a
+									class = "full white smallish padtopless padbottomless padleft
+										
+									"
+									href  = "judge.mhtml?judge_id=2935445&tourn_id=40811"
+								>
+									
+									Zell, Sage 
+								</a>
+						</td>
+
+
+				</tr>
+				<tr class="smallish">
+
+
+
+					<td class="nospace">
+
+							<div class='flexrow flexwrap padleftless padrightless hover'>
+									<a
+										class  = "full marno white bluetext semibold padvertless"
+										href   = "https://maps.app.goo.gl/JHStGfUe76FzzHcf8"
+										target = "_blank"
+									>
+										<icon class="greentext fa fa-xs invert marno fa-map-o"></icon>
+
+								Wallace 002
+
+								
+
+									</a>
+
+							</div>
+					</td>
+
+
+					<td class="nospace">
+
+
+								<a
+									class = "white smallish nospace padleft padright
+										
+									"
+									href  = "/index/tourn/postings/entry_record.mhtml?tourn_id=40811&entry_id=7460428"
+								>
+									Lexington CD
+								</a>
+
+								<div class="smaller flexrow padbottomless italic semibold padleft padtop">
+									Locked Aff
+								</div>
+					</td>
+
+					<td class="nospace">
+
+
+								<a
+									class = "white smallish nospace padleft padright
+										
+									"
+									href  = "/index/tourn/postings/entry_record.mhtml?tourn_id=40811&entry_id=7462603"
+								>
+									Syosset PL
+								</a>
+
+								<div class="smaller flexrow padbottomless italic semibold padleft padtop">
+									Locked Neg
+								</div>
+					</td>
+<td>								<a
+									class = "full white smallish padtopless padbottomless padleft
+										
+									"
+									href  = "judge.mhtml?judge_id=2971404&tourn_id=40811"
+								>
+									
+									Orr, Oakley 
+								</a>
+								<a
+									class = "full white smallish padtopless padbottomless padleft
+										
+									"
+									href  = "judge.mhtml?judge_id=2962614&tourn_id=40811"
+								>
+									
+									Abbott, Casey 
+								</a>
+								<a
+									class = "full white smallish padtopless padbottomless padleft
+										
+									"
+									href  = "judge.mhtml?judge_id=2924860&tourn_id=40811"
+								>
+									
+									Gale, Dana 
+								</a>
+						</td>
+
+
+				</tr>
+				<tr class="smallish">
+
+
+
+					<td class="nospace">
+
+							<div class='flexrow flexwrap padleftless padrightless hover'>
+									<a
+										class  = "full marno white bluetext semibold padvertless"
+										href   = "https://maps.app.goo.gl/JHStGfUe76FzzHcf8"
+										target = "_blank"
+									>
+										<icon class="greentext fa fa-xs invert marno fa-map-o"></icon>
+
+								Wallace 004
+
+								
+
+									</a>
+
+							</div>
+					</td>
+
+
+					<td class="nospace">
+
+
+								<a
+									class = "white smallish nospace padleft padright
+										
+									"
+									href  = "/index/tourn/postings/entry_record.mhtml?tourn_id=40811&entry_id=7490312"
+								>
+									Chapin WV
+								</a>
+
+					</td>
+
+					<td class="nospace">
+
+
+								<a
+									class = "white smallish nospace padleft padright
+										
+									"
+									href  = "/index/tourn/postings/entry_record.mhtml?tourn_id=40811&entry_id=7461899"
+								>
+									Harrison CL
+								</a>
+
+					</td>
+<td>								<a
+									class = "full white smallish padtopless padbottomless padleft
+										
+									"
+									href  = "judge.mhtml?judge_id=2934744&tourn_id=40811"
+								>
+									
+									Jensen, Taylor 
+								</a>
+								<a
+									class = "full white smallish padtopless padbottomless padleft
+										
+									"
+									href  = "judge.mhtml?judge_id=2912390&tourn_id=40811"
+								>
+									
+									Carver, Devon 
+								</a>
+								<a
+									class = "full white smallish padtopless padbottomless padleft
+										
+									"
+									href  = "judge.mhtml?judge_id=2967139&tourn_id=40811"
+								>
+									
+									Gale, Emery 
+								</a>
+						</td>
+
+
+				</tr>
+				<tr class="smallish">
+
+
+
+					<td class="nospace">
+
+							<div class='flexrow flexwrap padleftless padrightless hover'>
+									<a
+										class  = "full marno white bluetext semibold padvertless"
+										href   = "https://maps.app.goo.gl/JHStGfUe76FzzHcf8"
+										target = "_blank"
+									>
+										<icon class="greentext fa fa-xs invert marno fa-map-o"></icon>
+
+								Wallace 006
+
+								
+
+									</a>
+
+							</div>
+					</td>
+
+
+					<td class="nospace">
+
+
+								<a
+									class = "white smallish nospace padleft padright
+										
+									"
+									href  = "/index/tourn/postings/entry_record.mhtml?tourn_id=40811&entry_id=7539448"
+								>
+									Ridge LV
+								</a>
+
+					</td>
+
+					<td class="nospace">
+
+
+								<a
+									class = "white smallish nospace padleft padright
+										
+									"
+									href  = "/index/tourn/postings/entry_record.mhtml?tourn_id=40811&entry_id=7460427"
+								>
+									Lexington FR
+								</a>
+
+					</td>
+<td>								<a
+									class = "full white smallish padtopless padbottomless padleft
+										
+									"
+									href  = "judge.mhtml?judge_id=2924601&tourn_id=40811"
+								>
+									
+									Gale, Devon 
+								</a>
+								<a
+									class = "full white smallish padtopless padbottomless padleft
+										
+									"
+									href  = "judge.mhtml?judge_id=2943709&tourn_id=40811"
+								>
+									
+									Stone, Harper 
+								</a>
+								<a
+									class = "full white smallish padtopless padbottomless padleft
+										
+									"
+									href  = "judge.mhtml?judge_id=2900527&tourn_id=40811"
+								>
+									
+									Orr, Morgan 
+								</a>
+						</td>
+
+
+				</tr>
+		</tbody>
+	</table>
+
+	<div class="full flexrow wrap martopless padtop italic smallish marbottom semibold">
+
+			<span class="full centeralign bluetext marbottom">
+				Rooms with <span class="inline marno fa fa-tiny buttonwhite greentext invert fa-map-o"></span>
+				icons are linked to maps
+			</span>
+
+			<span class="full rightalign greentext marbottom">
+				Flip for sides unless indicated
+			</span>
+	</div>
+
+
+
+
+
+			<div class = "martopmore padtopmore bluebordertop full">
+				<p class="centeralign">
+						This round is an elimination round
+				</p>
+
+				<p
+					class = "biggish semibold centeralign"
+					title = "the Nethmin Liyanage Experience"
+				>
+					Tiebreak Protocol for this round
+				</p>
+
+					<div class="full odd ltbordertop flexrow smallish">
+						<span class="eighth semibold padleft">
+							1
+						</span>
+						<span class="fourfifths padvert">
+							
+				Winloss
+				 from previous round(s)
+			   
+
+
+						</span>
+					</div>
+			</div>
+
+	</div>
+
+
+		</div>
+	</div>
+
+			<div id="footer" class="flexrow top centeralign">
+
+				<span class="leftlinks half">
+					<a
+						tabindex = "-1"
+						href     = "https://www.speechanddebate.org/join"
+					>Join the NSDA</a>
+
+					<a
+						tabindex = "-1"
+						href     = "https://www.speechanddebate.org/mission"
+					>About</a>
+
+					<a
+						tabindex = "-1"
+						href     = "mailto:help@tabroom.com"
+					>Help</a>
+
+					<a
+						tabindex = "-1"
+						href     = "https://www.tabroom.com/index/about.mhtml"
+					>Contact</a>
+
+					<a
+						tabindex = "-1"
+						href     = "https://www.speechanddebate.org/privacy-policy"
+					>Privacy Policy</a>
+
+					<a
+						tabindex = "-1"
+						href     = "https://www.speechanddebate.org/terms-conditions"
+					>Terms</a>
+				</span>
+
+			</div>
+		</div>
+	</body>
+</html>
+
+

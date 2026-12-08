@@ -73,7 +73,7 @@ describe('round flow: identifying segments from the timer', () => {
 describe('round flow: next step', () => {
   it('guides a circuit debater from setup to the AC', () => {
     const p = initialProgress();
-    expect(nextStep(p, ctx()).action).toBe('info');
+    expect(nextStep(p, ctx()).action).toBe('tabroom');
     expect(nextStep(p, ctx({ opponent: 'Smith' })).action).toBe('side');
     expect(nextStep(p, ctx({ opponent: 'Smith', side: 'neg' })).action).toBe('preflow');
     const s = nextStep(p, ctx({ opponent: 'Smith', side: 'neg' }, { hasOpponentDoc: true }));

@@ -112,6 +112,7 @@ export interface NextStep {
   label: string;
   action:
     | 'info'
+    | 'tabroom'
     | 'side'
     | 'preflow'
     | 'start-segment'
@@ -146,7 +147,9 @@ export function nextStep(p: RoundProgress, ctx: StepContext): NextStep {
   const { info, mode } = ctx;
   if (p.stage === 'before') {
     if (!info.opponent && !info.tournament && !info.round && !info.affName && !info.negName) {
-      return { label: mode === 'judge' ? 'Add the debaters and round' : 'Add round info', action: 'info' };
+      return mode === 'judge'
+        ? { label: 'Add the debaters and round', action: 'info' }
+        : { label: 'Set up from Tabroom', action: 'tabroom' };
     }
     if (mode !== 'judge' && !info.side) return { label: 'Pick your side', action: 'side' };
     if (mode === 'circuit' && !ctx.hasOpponentDoc && info.opponent) {
