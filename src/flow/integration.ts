@@ -259,7 +259,9 @@ export class LedgerController {
     if (restored && restored.hadContent) {
       showToast('Restored your flow from last session.');
     }
-    if (!isLedgerMode(settings.get('ledgerMode'))) {
+    // First run: ask how Ledger will be used. Skipped under the test runner,
+    // where the whole-app tests drive the editor without answering it.
+    if (!isLedgerMode(settings.get('ledgerMode')) && (import.meta as { env?: Record<string, unknown> }).env?.['MODE'] !== 'test') {
       window.setTimeout(() => void this.pickMode(true), 400);
     }
   }
