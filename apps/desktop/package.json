@@ -1,6 +1,6 @@
 {
   "name": "@cardmirror/desktop",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Ledger — LD flowing + evidence editor, built on CardMirror (desktop)",
   "author": "Armaan Motwani",
   "private": true,
@@ -101,7 +101,8 @@
       "entitlements": "build/entitlements.mac.plist",
       "entitlementsInherit": "build/entitlements.mac.plist",
       "x64ArchFiles": "**/node_modules/@koromix/**",
-      "artifactName": "Ledger-${version}-mac.${ext}"
+      "artifactName": "Ledger-${version}-mac.${ext}",
+      "executableName": "Ledger"
     },
     "win": {
       "target": [
