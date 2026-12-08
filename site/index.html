@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ledger: an LD flow with CardMirror built in</title>
+<meta name="description" content="Ledger is a free LD debate app. Flow the round, write your speech doc and save the whole round in one app. Windows and Mac, no account needed.">
+<meta name="theme-color" content="#16243f">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="#">
+      <img src="icon.png" alt="" width="32" height="32">
+      <span>Ledger</span>
+    </a>
+    <nav aria-label="Page">
+      <a href="#features">Features</a>
+      <a href="#install">Install</a>
+      <a href="#cardmirror">CardMirror</a>
+      <a href="https://github.com/12armaandacoder12/ledger">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <h1>Flow the round and write your speech in one app.</h1>
+      <p class="lede">Ledger is an LD flow with the CardMirror evidence editor built in. Answers you write on the flow go straight into your speech doc, and the whole round saves as one file.</p>
+      <div class="downloads" id="download">
+        <a class="btn" data-os="win" href="https://github.com/12armaandacoder12/ledger/releases/latest">
+          Download for Windows
+        </a>
+        <a class="btn" data-os="mac" href="https://github.com/12armaandacoder12/ledger/releases/latest">
+          Download for Mac
+        </a>
+      </div>
+      <p class="free">Free · no account needed</p>
+    </div>
+
+    <!-- A static flow, drawn like the app's sheets. Decorative: the same content is in the feature text below. -->
+    <div class="flow" aria-hidden="true">
+      <div class="flow-head">
+        <span class="aff">AC</span><span class="neg">NC</span><span class="aff">1AR</span><span class="neg">NR</span><span class="aff">2AR</span>
+      </div>
+      <div class="flow-body">
+        <p><b>V: Morality</b><br><b>VC: Min. suffering</b></p>
+        <p>VC is circular, use rights</p>
+        <p>Rights collapse to suffering</p>
+        <p>Rights first, util can't weigh</p>
+        <p>Weigh: magnitude</p>
+        <p><b>C1 Harms</b><br>1. status quo kills<br>2. Smith 24: 40k/yr</p>
+        <p class="drop">C1: no answer</p>
+        <p class="ext">Extend C1, dropped</p>
+        <p></p>
+        <p class="ext">C1 never answered</p>
+        <p></p>
+        <p>1. Smith is old data<br>2. alt causes</p>
+        <p>1. updated 2024<br>2. alt causes don't take out</p>
+        <p>Concede data, impact turn</p>
+        <p></p>
+        <p class="link"><b>C2 Solvency</b><br>plan solves, Lee 23</p>
+        <p>Solv: no enforcement</p>
+        <p class="cursor">Lee: enforcement in plan text</p>
+        <p></p>
+        <p></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="demo">
+  <div class="wrap">
+    <!--
+      Demo GIF goes in site/demo.gif. See site/README.md for how to record it.
+      Until that file exists the placeholder below shows instead.
+    -->
+    <figure class="demo-frame">
+      <img src="demo.gif" alt="Flowing a round in Ledger and sending answers into the speech doc" width="1280" height="720" loading="lazy" onerror="this.parentNode.classList.add('missing'); this.remove();">
+      <figcaption class="demo-empty">Demo video coming soon.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="features" id="features">
+  <div class="wrap">
+
+    <article class="feature">
+      <h2><span class="bar aff"></span>The flow</h2>
+      <div class="feature-body">
+        <p>LD sheets with AC, NC, 1AR, NR and 2AR columns, plus a sheet for CX notes. Keep one sheet per position or one big sheet, and switch whenever you like.</p>
+        <ul>
+          <li>Flow from the keyboard like a spreadsheet: arrows, Enter, Tab, undo.</li>
+          <li>LD shorthand expands as you type. <kbd>c1</kbd> becomes Contention 1, <kbd>vm</kbd> becomes Value: Morality. Add your own.</li>
+          <li>Numbered answers carry on by themselves, 1, 2, 3.</li>
+          <li>Mark cells dropped or extended, and check the Drops list for anything still unanswered.</li>
+          <li>The speech you're timing is highlighted on the flow.</li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="feature">
+      <h2><span class="bar neg"></span>Flow and speech doc, connected</h2>
+      <div class="feature-body">
+        <p>Write your 1AR or 2AR answers on the flow, then send them into the speech doc as analytics with one key. It works the other way too.</p>
+        <ul>
+          <li><kbd>`</kbd> sends the selected flow cells into your speech doc.</li>
+          <li><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>`</kbd> sends tags and analytics from any doc onto the flow, each linked back to its card. Click the link on a cell to jump to the card.</li>
+          <li>Flow a whole doc into a column at once, which is handy for pre-flowing your opponent's case.</li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="feature">
+      <h2><span class="bar aff"></span>The whole round in one file</h2>
+      <div class="feature-body">
+        <p>A <code>.ledger</code> file holds the flow and every doc from the round. Ledger autosaves as you go and brings your round back after a crash. Send someone the file and they get the whole round.</p>
+      </div>
+    </article>
+
+    <article class="feature">
+      <h2><span class="bar neg"></span>Trad, Circuit and Judge modes <em class="tag">in 0.2</em></h2>
+      <div class="feature-body">
+        <p>Pick the mode that fits the round you're in. Trad keeps the flow simple for value and criterion debates. Circuit turns on every tool for fast rounds. Judge sets Ledger up for flowing both sides and deciding the round.</p>
+      </div>
+    </article>
+
+    <article class="feature">
+      <h2><span class="bar aff"></span>Coming in 0.2</h2>
+      <div class="feature-body">
+        <p>A connected Round workflow, so the prep before a round happens in the same place as the round itself.</p>
+        <ul>
+          <li>Set up a round from Tabroom.</li>
+          <li>Read your judge's paradigm before you start.</li>
+          <li>Pre-flow your opponent from the caselist.</li>
+          <li>Ledger updates itself when a new version is out.</li>
+        </ul>
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<section class="install" id="install">
+  <div class="wrap install-grid">
+    <h2>Installing</h2>
+    <div>
+      <p>Download the <code>.exe</code> for Windows 10 or 11, or the <code>.dmg</code> for any Mac, from the <a href="https://github.com/12armaandacoder12/ledger/releases/latest">Releases page</a>.</p>
+      <p>Ledger isn't code-signed, because signing costs money every year and Ledger is free. So the first time you open it, Windows or macOS warns that it doesn't recognize the developer. You get past that once, in a few seconds.</p>
+      <ul class="os-steps">
+        <li><b>Windows:</b> on "Windows protected your PC", click More info, then Run anyway.</li>
+        <li><b>Mac:</b> drag Ledger into Applications, open it, then go to System Settings › Privacy &amp; Security and click Open Anyway.</li>
+      </ul>
+      <p><a href="https://github.com/12armaandacoder12/ledger/blob/main/INSTALL.md">Full install steps, with every message you might see</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="credit" id="cardmirror">
+  <div class="wrap credit-inner">
+    <h2>Built on CardMirror</h2>
+    <p>Ledger is a fork of <a href="https://github.com/ant981228/cardmirror">CardMirror</a> by Anthony Trufanov, the evidence editor most LD debaters already use. All of the evidence editing in Ledger is CardMirror's work: Verbatim-compatible <code>.docx</code> files, F-key shortcuts, send-to-speech, the navigation pane, search, timers and the rest. Ledger adds the flow and connects it to the editor.</p>
+    <p>If Ledger helps you, please support CardMirror.</p>
+    <div class="support">
+      <a class="btn btn-quiet" href="https://debate-decoded.ghost.io/">Debate Decoded</a>
+      <a class="btn btn-quiet" href="https://ko-fi.com/anthonytrufanov">Ko-fi</a>
+    </div>
+    <p class="fine">Ledger is an independent project. It is not made, endorsed or supported by CardMirror or its author, so please send Ledger problems to <a href="https://github.com/12armaandacoder12/ledger/issues">Ledger's issue tracker</a>, not to CardMirror.</p>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>Ledger is distributed under the same license as CardMirror, the <a href="https://github.com/12armaandacoder12/ledger/blob/main/LICENSE">PolyForm Noncommercial License 1.0.0</a>. You can use, share and change it for noncommercial purposes.</p>
+    <p>Required Notice: Copyright (c) 2026 Anthony Trufanov</p>
+  </div>
+</footer>
+
+<script>
+  // Put the visitor's own platform first. Both buttons go to the same Releases page.
+  (function () {
+    var mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+    var first = document.querySelector('.btn[data-os="' + (mac ? 'mac' : 'win') + '"]');
+    first.classList.add('btn-primary');
+    first.parentNode.insertBefore(first, first.parentNode.firstChild);
+  })();
+</script>
+</body>
+</html>
