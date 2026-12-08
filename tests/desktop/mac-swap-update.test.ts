@@ -25,13 +25,13 @@ const describePosix = describe.skipIf(process.platform === 'win32');
 
 describePosix('bundlePathFromExe', () => {
   it('resolves the .app bundle from the executable path', () => {
-    expect(bundlePathFromExe('/Applications/CardMirror.app/Contents/MacOS/cardmirror')).toBe(
-      '/Applications/CardMirror.app',
+    expect(bundlePathFromExe('/Applications/Ledger.app/Contents/MacOS/Ledger')).toBe(
+      '/Applications/Ledger.app',
     );
   });
 
   it('returns null for a non-bundle layout', () => {
-    expect(bundlePathFromExe('/usr/local/bin/deep/nested/cardmirror')).toBeNull();
+    expect(bundlePathFromExe('/usr/local/bin/deep/nested/ledger')).toBeNull();
   });
 });
 
@@ -39,7 +39,7 @@ describePosix('macBundleSelfUpdatable', () => {
   it('rejects Gatekeeper-translocated copies', () => {
     expect(
       macBundleSelfUpdatable(
-        '/private/var/folders/x/AppTranslocation/ABC/d/CardMirror.app/Contents/MacOS/cardmirror',
+        '/private/var/folders/x/AppTranslocation/ABC/d/Ledger.app/Contents/MacOS/Ledger',
       ),
     ).toBe(false);
   });
@@ -47,9 +47,9 @@ describePosix('macBundleSelfUpdatable', () => {
   it('accepts a writable bundle; rejects an unwritable parent', () => {
     const dir = mkdtempSync(path.join(os.tmpdir(), 'cm-swap-'));
     try {
-      const bundle = path.join(dir, 'CardMirror.app');
+      const bundle = path.join(dir, 'Ledger.app');
       mkdirSync(path.join(bundle, 'Contents', 'MacOS'), { recursive: true });
-      const exe = path.join(bundle, 'Contents', 'MacOS', 'cardmirror');
+      const exe = path.join(bundle, 'Contents', 'MacOS', 'Ledger');
       expect(macBundleSelfUpdatable(exe)).toBe(true);
       chmodSync(bundle, 0o555);
       try {
@@ -66,8 +66,8 @@ describePosix('macBundleSelfUpdatable', () => {
 describePosix('buildSwapScript', () => {
   const script = buildSwapScript({
     pid: 4242,
-    zipPath: "/tmp/it's a test/CardMirror-1.0-universal-mac.zip",
-    appBundlePath: '/Applications/CardMirror.app',
+    zipPath: "/tmp/it's a test/Ledger-1.0.0-mac.zip",
+    appBundlePath: '/Applications/Ledger.app',
   });
 
   it('waits for the app to exit before touching anything', () => {
@@ -77,8 +77,8 @@ describePosix('buildSwapScript', () => {
   });
 
   it('quotes paths safely (spaces and single quotes)', () => {
-    expect(script).toContain(`'/tmp/it'\\''s a test/CardMirror-1.0-universal-mac.zip'`);
-    expect(script).toContain(`'/Applications/CardMirror.app'`);
+    expect(script).toContain(`'/tmp/it'\\''s a test/Ledger-1.0.0-mac.zip'`);
+    expect(script).toContain(`'/Applications/Ledger.app'`);
   });
 
   it('strips quarantine from the extracted bundle before the swap', () => {

@@ -16,7 +16,7 @@
  *      never re-assesses the swapped bundle), moves the old bundle
  *      aside, moves the new one in, and relaunches. Any failure
  *      restores the old bundle — the invariant is "you always have a
- *      launchable CardMirror".
+ *      launchable Ledger".
  *
  * Combined with the stable self-signed release cert (see
  * scripts/setup-signing.sh), TCC grants (microphone) persist across
@@ -28,8 +28,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-/** `/Applications/CardMirror.app` from the running executable path
- *  (`…/CardMirror.app/Contents/MacOS/cardmirror`), or null when the
+/** `/Applications/Ledger.app` from the running executable path
+ *  (`…/Ledger.app/Contents/MacOS/Ledger`), or null when the
  *  layout isn't a normal bundle. */
 export function bundlePathFromExe(exePath: string): string | null {
   const bundle = path.resolve(exePath, '..', '..', '..');
@@ -62,7 +62,7 @@ export interface SwapArgs {
   pid: number;
   /** The staged update zip (electron-updater's verified download). */
   zipPath: string;
-  /** The installed bundle to replace (e.g. /Applications/CardMirror.app). */
+  /** The installed bundle to replace (e.g. /Applications/Ledger.app). */
   appBundlePath: string;
 }
 
@@ -70,12 +70,12 @@ export interface SwapArgs {
  *  safety-critical artifact, so its content is what gets asserted. */
 export function buildSwapScript(a: SwapArgs): string {
   return `#!/bin/bash
-# CardMirror self-update helper (generated; safe to delete).
+# Ledger self-update helper (generated; safe to delete).
 set -u
 PID=${a.pid}
 ZIP=${shq(a.zipPath)}
 APP=${shq(a.appBundlePath)}
-LOG="\${TMPDIR:-/tmp}/cardmirror-update.log"
+LOG="\${TMPDIR:-/tmp}/ledger-update.log"
 exec >>"$LOG" 2>&1
 echo "== $(date) swap start pid=$PID app=$APP"
 
@@ -89,7 +89,7 @@ if kill -0 "$PID" 2>/dev/null; then
   exit 1
 fi
 
-STAGE=$(mktemp -d "\${TMPDIR:-/tmp}/cardmirror-update.XXXXXX") || exit 1
+STAGE=$(mktemp -d "\${TMPDIR:-/tmp}/ledger-update.XXXXXX") || exit 1
 
 fail_restore() {
   echo "$1"
@@ -127,7 +127,7 @@ open -n "$APP"
 /** Write the helper to a temp file and launch it detached; the caller
  *  quits the app immediately after. */
 export function launchSwapHelper(a: SwapArgs): void {
-  const scriptPath = path.join(os.tmpdir(), `cardmirror-update-${a.pid}.sh`);
+  const scriptPath = path.join(os.tmpdir(), `ledger-update-${a.pid}.sh`);
   fs.writeFileSync(scriptPath, buildSwapScript(a), { mode: 0o755 });
   const child = spawn('/bin/bash', [scriptPath], {
     detached: true,

@@ -823,7 +823,6 @@ ipcMain.handle('host:toggle-devtools', (event) => {
  *  do the same. */
 ipcMain.handle('host:check-for-updates', async () => {
   if (!app.isPackaged) return { status: 'dev' };
-  // Ledger: no update feed yet (we don't publish to the upstream releases).
   if (!LEDGER_UPDATES_ENABLED) return { status: 'latest' as const };
   return new Promise<{ status: 'latest' | 'updating' | 'error'; message?: string }>((resolve) => {
     const offNotAvailable = (): void => {
@@ -3396,9 +3395,11 @@ ipcMain.handle(
 
 // ─── Auto-update ───────────────────────────────────────────────────
 //
-// Ledger: updates are off until Ledger has its own release feed. The
-// upstream feed would install upstream builds over Ledger.
-const LEDGER_UPDATES_ENABLED = false;
+// Ledger: updates come from Ledger's own GitHub Releases
+// (12armaandacoder12/ledger — the `publish` block in package.json, baked
+// into app-update.yml at build time). Flip to false to cut every update
+// check (manual, at-launch and the Settings button) in one place.
+const LEDGER_UPDATES_ENABLED = true;
 
 //
 // electron-updater reads `app-update.yml` from inside the packaged
@@ -3409,7 +3410,7 @@ const LEDGER_UPDATES_ENABLED = false;
 
 /** Public GitHub Releases page — fallback link surfaced in update
  *  dialogs so users always have a manual-download path. */
-const RELEASES_URL = 'https://github.com/ant981228/cardmirror/releases';
+const RELEASES_URL = 'https://github.com/12armaandacoder12/ledger/releases';
 
 /** The user manual (MANUAL.md), rendered on GitHub. Linked from the Help
  *  menu so the full guide is one click away. */
@@ -3503,7 +3504,7 @@ interface UpdateCheckOpts {
  *  auto-launch path is a complete no-op in dev. */
 function runUpdateCheck(opts: UpdateCheckOpts): void {
   if (LITE_BUILD) return; // Lite never contacts the update host
-  if (!LEDGER_UPDATES_ENABLED) return; // Ledger: never contact upstream's release feed
+  if (!LEDGER_UPDATES_ENABLED) return; // kill switch (see LEDGER_UPDATES_ENABLED)
   if (!app.isPackaged) {
     if (opts.alertOnLatest) {
       const win = dialogParentWindow();

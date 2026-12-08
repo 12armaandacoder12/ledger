@@ -151,6 +151,11 @@
         "libxcrypt-compat"
       ]
     },
+    "publish": {
+      "provider": "github",
+      "owner": "12armaandacoder12",
+      "repo": "ledger"
+    },
     "afterSign": "scripts/sign-mac.js",
     "copyright": "Ledger by Armaan Motwani. Built on CardMirror, Copyright (c) 2026 Anthony Trufanov (PolyForm Noncommercial 1.0.0).",
     "nsis": {
