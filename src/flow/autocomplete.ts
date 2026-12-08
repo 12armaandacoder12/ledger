@@ -77,9 +77,10 @@ function numbered(prefix: string, label: string, n: number): AutocompleteMap {
   return out;
 }
 
-/** Merge user entries over the defaults. A blank user value removes a default. */
-export function mergeAutocomplete(user: AutocompleteMap | undefined): AutocompleteMap {
-  const merged: AutocompleteMap = { ...DEFAULT_AUTOCOMPLETE };
+/** Merge user entries over the defaults (plus any mode extras). A blank user
+ *  value removes a default. */
+export function mergeAutocomplete(user: AutocompleteMap | undefined, extras: AutocompleteMap = {}): AutocompleteMap {
+  const merged: AutocompleteMap = { ...DEFAULT_AUTOCOMPLETE, ...extras };
   for (const [k, v] of Object.entries(user ?? {})) {
     const key = k.trim().toLowerCase();
     if (!key) continue;

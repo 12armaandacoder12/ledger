@@ -12,6 +12,7 @@
 
 import { gzip, gunzip, isGzip } from '../native/codec.js';
 import { createFlow, normalizeFlow, type Flow } from '../flow/model.js';
+import { initialProgress, normalizeProgress, type RoundProgress } from './round-flow.js';
 
 export const ROUND_FORMAT_ID = 'ledger-round';
 export const ROUND_FORMAT_VERSION = 1;
@@ -31,6 +32,12 @@ export interface RoundInfo {
   result: '' | 'W' | 'L';
   speaks: string;
   notes: string;
+  /** Judge mode: the two debaters, and who the judge voted for. */
+  affName: string;
+  negName: string;
+  decision: '' | 'aff' | 'neg';
+  /** Email-chain addresses for this round, as typed. */
+  emailChain: string;
 }
 
 export type RoundDocRole = 'speech' | 'opponent' | 'other';
@@ -58,6 +65,8 @@ export interface Round {
   flow: Flow;
   docs: RoundDoc[];
   layout: RoundLayout;
+  /** Where the round is up to (stage, current speech). */
+  progress: RoundProgress;
 }
 
 interface RoundEnvelope {
@@ -69,6 +78,7 @@ interface RoundEnvelope {
   flow: Flow;
   docs: Array<Omit<RoundDoc, 'bytes'> & { bytes: string }>;
   layout: RoundLayout;
+  progress?: RoundProgress;
 }
 
 export function emptyRoundInfo(): RoundInfo {
@@ -82,15 +92,20 @@ export function emptyRoundInfo(): RoundInfo {
     result: '',
     speaks: '',
     notes: '',
+    affName: '',
+    negName: '',
+    decision: '',
+    emailChain: '',
   };
 }
 
-export function createRound(): Round {
+export function createRound(flow: Flow = createFlow()): Round {
   return {
     info: emptyRoundInfo(),
-    flow: createFlow(),
+    flow,
     docs: [],
     layout: { flowVisible: true, flowWidth: 520 },
+    progress: initialProgress(),
   };
 }
 
@@ -100,6 +115,9 @@ export function roundFilename(info: RoundInfo): string {
   if (info.tournament.trim()) parts.push(info.tournament.trim());
   if (info.round.trim()) parts.push(/^\d+$/.test(info.round.trim()) ? `R${info.round.trim()}` : info.round.trim());
   if (info.opponent.trim()) parts.push(`vs ${info.opponent.trim()}`);
+  else if (info.affName.trim() || info.negName.trim()) {
+    parts.push(`${info.affName.trim() || 'Aff'} vs ${info.negName.trim() || 'Neg'}`);
+  }
   let name = parts.join(' ') || `Round ${info.date || new Date().toISOString().slice(0, 10)}`;
   if (info.side) name += ` (${info.side === 'aff' ? 'Aff' : 'Neg'})`;
   return `${sanitizeFilename(name)}.${ROUND_FILE_EXTENSION}`;
@@ -128,6 +146,7 @@ export function encodeRound(round: Round, createdBy = 'Ledger'): Uint8Array {
       bytes: toBase64(d.bytes),
     })),
     layout: normalizeLayout(round.layout),
+    progress: normalizeProgress(round.progress),
   };
   return gzip(new TextEncoder().encode(JSON.stringify(env)));
 }
@@ -178,7 +197,13 @@ export function decodeRound(bytes: Uint8Array): Round {
       bytes: docBytes,
     });
   }
-  return { info: normalizeInfo(env.info), flow, docs, layout: normalizeLayout(env.layout) };
+  return {
+    info: normalizeInfo(env.info),
+    flow,
+    docs,
+    layout: normalizeLayout(env.layout),
+    progress: normalizeProgress(env.progress),
+  };
 }
 
 /** Upgrade older envelopes in place. v1 is the first version. */
@@ -201,6 +226,10 @@ export function normalizeInfo(raw: unknown): RoundInfo {
     result: r['result'] === 'W' || r['result'] === 'L' ? r['result'] : '',
     speaks: str('speaks', 10),
     notes: str('notes', 20000),
+    affName: str('affName'),
+    negName: str('negName'),
+    decision: r['decision'] === 'aff' || r['decision'] === 'neg' ? r['decision'] : '',
+    emailChain: str('emailChain', 2000),
   };
 }
 

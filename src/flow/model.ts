@@ -433,8 +433,12 @@ export class FlowStore {
     this.emit('active');
   }
 
-  addSheet(name: string, kind: SheetKind, afterId?: string): string {
+  /** Add a sheet. `firstColumn` pre-fills the first column (a template). */
+  addSheet(name: string, kind: SheetKind, afterId?: string, firstColumn?: Cell[]): string {
     const sheet = createSheet(name, kind);
+    firstColumn?.forEach((cell, i) => {
+      if (sheet.rows[i]) sheet.rows[i]![0] = { ...cell };
+    });
     this.mutate('sheets', (f) => {
       const idx = afterId ? f.sheets.findIndex((s) => s.id === afterId) : -1;
       if (idx >= 0) f.sheets.splice(idx + 1, 0, sheet);

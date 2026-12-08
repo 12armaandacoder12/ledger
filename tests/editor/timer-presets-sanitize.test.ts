@@ -27,8 +27,10 @@ describe('speech-preset sanitize (fourth slot)', () => {
     expect(presetsAfterImport([0, -1, 100, 2])).toEqual([3, 6, 9, 2]);
   });
 
-  it('the fourth-preset toggle defaults off and coerces to boolean', () => {
+  it('the fourth-preset toggle defaults on (LD has four speech lengths) and coerces to boolean', () => {
     const s = new SettingsStore();
+    expect(s.get('timerShowFourthPreset')).toBe(true);
+    s.replaceAll({ timerShowFourthPreset: 0 });
     expect(s.get('timerShowFourthPreset')).toBe(false);
     s.replaceAll({ timerShowFourthPreset: 1 });
     expect(s.get('timerShowFourthPreset')).toBe(true);

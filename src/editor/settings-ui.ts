@@ -1165,6 +1165,10 @@ class SettingsModal {
       row.appendChild(text);
       row.appendChild(buildTimerPositionEditor());
       return row;
+    } else if (meta.kind === 'ledgerMode') {
+      row.appendChild(text);
+      row.appendChild(buildLedgerModeEditor());
+      return row;
     } else if (meta.kind === 'enterAfterStyle') {
       row.appendChild(text);
       row.appendChild(buildEnterAfterStyleEditor());
@@ -5294,6 +5298,35 @@ function buildArrangeSpeechSideEditor(): HTMLElement {
   }
   function refresh(): void {
     const cur = settings.get('arrangeSpeechSide');
+    for (const btn of wrap.querySelectorAll<HTMLButtonElement>('.pmd-theme-editor-btn')) {
+      btn.setAttribute('aria-pressed', btn.dataset['value'] === cur ? 'true' : 'false');
+    }
+  }
+  refresh();
+  const unsub = settings.subscribe(refresh);
+  registerRowCleanup(wrap, () => unsub());
+  return wrap;
+}
+
+function buildLedgerModeEditor(): HTMLElement {
+  const wrap = document.createElement('div');
+  wrap.className = 'pmd-theme-editor';
+  const options: { value: Settings['ledgerMode']; label: string }[] = [
+    { value: 'trad', label: 'Traditional' },
+    { value: 'circuit', label: 'Circuit' },
+    { value: 'judge', label: 'Judge' },
+  ];
+  for (const o of options) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pmd-theme-editor-btn';
+    btn.textContent = o.label;
+    btn.dataset['value'] = o.value;
+    btn.addEventListener('click', () => settings.set('ledgerMode', o.value));
+    wrap.appendChild(btn);
+  }
+  function refresh(): void {
+    const cur = settings.get('ledgerMode');
     for (const btn of wrap.querySelectorAll<HTMLButtonElement>('.pmd-theme-editor-btn')) {
       btn.setAttribute('aria-pressed', btn.dataset['value'] === cur ? 'true' : 'false');
     }

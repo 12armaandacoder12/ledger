@@ -25,6 +25,7 @@ import {
   type SheetKind,
 } from './model.js';
 import { expandAutocomplete, nextListPrefix, type AutocompleteMap } from './autocomplete.js';
+import { templateCells, templateForName } from './modes.js';
 
 export type FlowLayout = 'tabs' | 'single';
 export type SendWhere = 'cursor' | 'end';
@@ -1048,8 +1049,11 @@ export class FlowPane {
     const suggestion = kind === 'aff' ? (count === 0 ? 'AC' : `Aff ${count + 1}`) : count === 0 ? 'NC' : `Off ${count + 1}`;
     const name = await this.ask(kind === 'aff' ? 'Name the Aff sheet' : 'Name the Neg sheet (e.g. T, K, NC – Kant)', suggestion);
     if (!name?.trim()) return this.focus();
-    const id = this.store.addSheet(name.trim(), kind);
-    this.active = { sheetId: id, row: 0, col: 0 };
+    const template = templateForName(name);
+    const prefill = template ? templateCells(template) : undefined;
+    const id = this.store.addSheet(name.trim(), kind, undefined, prefill);
+    // Start under the template's labels, ready to flow.
+    this.active = { sheetId: id, row: 0, col: prefill ? 1 : 0 };
     this.anchor = null;
     this.render();
     this.focus();

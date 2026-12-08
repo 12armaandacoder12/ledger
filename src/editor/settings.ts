@@ -1163,6 +1163,8 @@ export interface Settings {
   newSpeechDocInSpeechSlot: boolean;
   /** Ledger: flow layout. false = one tab per position, true = one big sheet. */
   ledgerFlowSingleSheet: boolean;
+  /** Ledger: who is using it. '' until picked on first run. */
+  ledgerMode: '' | 'trad' | 'circuit' | 'judge';
   /** Three-pane: the first document opened (or created with New) in the
    *  speech-side slot while no speech doc is marked gets marked as the
    *  speech doc. Off by default. */
@@ -1937,15 +1939,16 @@ const DEFAULTS: Settings = {
   navPaneVisible: true,
   formatNavPaneByType: true,
   navFontScalePct: 100,
-  timerProfile: 'college',
+  timerProfile: 'highSchool',
   timerProfiles: {
-    highSchool: { speechPresets: [3, 5, 8, 10], prepMinutes: 8 },
+    // Ledger: LD lengths (CX/2AR 3, 1AR 4, AC/NR 6, NC 7) and 4 min prep.
+    highSchool: { speechPresets: [3, 4, 6, 7], prepMinutes: 4 },
     college: { speechPresets: [3, 6, 9, 12], prepMinutes: 10 },
     pomodoro: { speechPresets: [25, 15, 5, 45], prepMinutes: 0 },
   },
-  timerSpeechPresets: [3, 6, 9, 12],
-  timerShowFourthPreset: false,
-  timerPrepMinutes: 10,
+  timerSpeechPresets: [3, 4, 6, 7],
+  timerShowFourthPreset: true,
+  timerPrepMinutes: 4,
   timerFlashEnabled: true,
   timerFlashSeconds: [5, 3, 1],
   timerSoundEnabled: false,
@@ -2031,6 +2034,7 @@ const DEFAULTS: Settings = {
   // Ledger: new speech docs go straight to the speech side (no slot question mid-round).
   newSpeechDocInSpeechSlot: true,
   ledgerFlowSingleSheet: false,
+  ledgerMode: '',
   autoMarkSpeechSlotDoc: false,
   displaySizes: { ...DEFAULT_DISPLAY_SIZES },
   displayParagraphSpacing: { ...DEFAULT_PARAGRAPH_SPACING },
@@ -2330,6 +2334,7 @@ export interface SettingMeta {
     | 'timerFlashSeconds'
     | 'timerPrepLabel'
     | 'timerPosition'
+    | 'ledgerMode'
     | 'enterAfterStyle'
     | 'wordCountOrder'
     | 'arrangeSpeechSide'
@@ -2577,6 +2582,16 @@ export const SETTING_METADATA: SettingMeta[] = [
     category: 'general',
     section: 'Flow',
     aliases: ['flow layout', 'one big sheet', 'sheets per position', 'flow tabs', 'single sheet'],
+  },
+  {
+    key: 'ledgerMode',
+    label: 'Ledger mode',
+    description:
+      'Traditional: value and criterion, a Framework sheet, lay-friendly shorthand. Circuit: theory, K and tricks templates and circuit shorthand. Judge: flow both debaters neutrally and record your decision. Applies to new rounds; your current flow is kept.',
+    kind: 'ledgerMode',
+    category: 'general',
+    section: 'Flow',
+    aliases: ['mode', 'trad', 'traditional', 'circuit', 'progressive', 'judge mode', 'judging'],
   },
   {
     key: 'editorSpellcheck',
@@ -5213,6 +5228,7 @@ function sanitize(s: Settings): Settings {
         : 50,
     newSpeechDocInSpeechSlot: s.newSpeechDocInSpeechSlot === true,
     ledgerFlowSingleSheet: s.ledgerFlowSingleSheet === true,
+    ledgerMode: s.ledgerMode === 'trad' || s.ledgerMode === 'circuit' || s.ledgerMode === 'judge' ? s.ledgerMode : '',
     autoMarkSpeechSlotDoc: s.autoMarkSpeechSlotDoc === true,
     displaySizes: sanitizeDisplaySizes(s.displaySizes),
     displayParagraphSpacing: sanitizeParagraphSpacing(s.displayParagraphSpacing),
