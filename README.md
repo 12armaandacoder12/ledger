@@ -62,6 +62,24 @@ developer. **[INSTALL.md](./INSTALL.md)** shows how to get past that
 - Autosaves as you go and comes back after a crash
 - Send someone a `.ledger` file and they get the whole round
 
+### New in 0.2: the connected Round
+
+- A **Round bar** shows where you are (Before, In round, After) and the
+  next step
+- **Set up from Tabroom**: paste a pairings link and Ledger fills in the
+  round, side, opponent, judge and room
+- **Judge paradigm** panel with your notes and your record in front of
+  that judge
+- **The timer drives the flow**: start a speech and its column lights up,
+  and your speech doc opens when it's your speech
+- Prep time for each side, LD speech times built in
+- **Trad, Circuit and Judge modes**, with templates for framework, T,
+  theory, K, spikes, CPs and DAs
+- **Doc out**: save a send-ready `.docx` (optionally without analytics)
+  and copy the email chain
+- Open `.xlsx` flows from Flexcel, Excel or Nimbus; export to Excel or PDF
+- Ledger now **updates itself** from this repo's releases
+
 ## Keyboard shortcuts
 
 | Key | What it does |
