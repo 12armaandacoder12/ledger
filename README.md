@@ -62,6 +62,25 @@ developer. **[INSTALL.md](./INSTALL.md)** shows how to get past that
 - Autosaves as you go and comes back after a crash
 - Send someone a `.ledger` file and they get the whole round
 
+### New in 0.3: help in every part of the round
+
+- **Answer check** (Ctrl+Shift+A): what you haven't answered, and what you
+  flowed but haven't put in your speech doc
+- **Speech fit** against the speech time, and a **speech guide** for every
+  LD speech (trad and circuit)
+- **Find my block** (Ctrl+Shift+F), **extend** an argument into the
+  current speech (Ctrl+Shift+E), **CX questions** from the flow
+  (Ctrl+Shift+Q), and notes on cells (Ctrl+Alt+M)
+- **Judges**: mark cards read, not read or clipped; tick reasons on the
+  flow (Ctrl+Shift+V) and get a drafted RFD with your usual points range
+- **Caselist** in its own window (you sign in there; Ledger never sees your
+  password): pre-flow an opponent's doc, and copy your round report and
+  cites for disclosure
+- **Review** after each round, with a PDF for your coach
+- **Rounds on Home**: search every flow, your record against each opponent
+  and judge
+- **Tournament mode**: bigger flow text, ribbon hidden
+
 ### New in 0.2: the connected Round
 
 - A **Round bar** shows where you are (Before, In round, After) and the

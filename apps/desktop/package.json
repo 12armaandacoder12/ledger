@@ -1,6 +1,6 @@
 {
   "name": "@cardmirror/desktop",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Ledger — LD flowing + evidence editor, built on CardMirror (desktop)",
   "author": "Armaan Motwani",
   "private": true,
