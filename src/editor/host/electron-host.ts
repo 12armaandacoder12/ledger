@@ -12,7 +12,7 @@ import type { LearnOp } from '../learn-store.js';
 import type { MenuRecentsPayload } from '../menu-recents.js';
 import type { UpdateChipState } from '../update-chip.js';
 import type { WindowPlaceRequest } from '../window-placement-commands.js';
-import type { DiskBase, CloudProvider, TabroomFetchResult } from './types.js';
+import type { DiskBase, CloudProvider, TabroomFetchResult, CaselistDownload } from './types.js';
 export type ClaimResult = 'fresh' | 'journaled' | 'changed' | 'unknown';
 import type {
   FileFilter,
@@ -222,6 +222,10 @@ interface ElectronAPI {
   /** Public Tabroom page fetch (main process). Optional so an older
    *  preload tolerates its absence. */
   tabroomFetch?(url: string): Promise<TabroomFetchResult>;
+  /** Caselist window (main process). Optional so an older preload tolerates its absence. */
+  openCaselist?(url: string): Promise<boolean>;
+  onCaselistDownload?(handler: (file: CaselistDownload) => void): () => void;
+  onCaselistNavigate?(handler: (url: string) => void): () => void;
   /** Card-cutter local plugin (experimental; optional so an older
    *  preload tolerates its absence). */
   cardCutterPickFile?(): Promise<string | null>;
@@ -691,6 +695,21 @@ export class ElectronHost implements Host {
     const fn = api().tabroomFetch;
     if (!fn) return { ok: false, error: 'unsupported', message: 'This Ledger build can’t load Tabroom pages.' };
     return fn(url);
+  }
+
+  /** The caselist in its own window; the user signs in there. */
+  async openCaselist(url: string): Promise<void> {
+    const fn = api().openCaselist;
+    if (fn) await fn(url);
+    else window.open(url, '_blank', 'noopener');
+  }
+
+  onCaselistDownload(handler: (file: CaselistDownload) => void): () => void {
+    return api().onCaselistDownload?.(handler) ?? (() => {});
+  }
+
+  onCaselistNavigate(handler: (url: string) => void): () => void {
+    return api().onCaselistNavigate?.(handler) ?? (() => {});
   }
 
   /** Card-cutter local plugin: pick the engine file / load it from disk

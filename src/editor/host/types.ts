@@ -348,6 +348,20 @@ export interface Host {
    *  the web host can't (CORS) and answers `unsupported`. Optional so
    *  hosts without it are still Hosts. */
   tabroomFetch?(url: string): Promise<TabroomFetchResult>;
+  /** Open the caselist (opencaselist.com): desktop opens its own window
+   *  with its own session, where the user signs in; the web host opens a
+   *  tab. Optional so hosts without it are still Hosts. */
+  openCaselist?(url: string): Promise<void>;
+  /** A Word doc downloaded in the caselist window (desktop only). */
+  onCaselistDownload?(handler: (file: CaselistDownload) => void): () => void;
+  /** The caselist window moved to another page (desktop only). */
+  onCaselistNavigate?(handler: (url: string) => void): () => void;
+}
+
+export interface CaselistDownload {
+  name: string;
+  bytes: Uint8Array;
+  url: string;
 }
 
 /** Result of `Host.tabroomFetch`. Mirrors apps/desktop/src/tabroom-fetch.ts. */

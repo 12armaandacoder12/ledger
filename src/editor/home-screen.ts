@@ -51,6 +51,7 @@ import {
 import { endRoomOnRelay } from './collab/collab-relay.js';
 import { promptForRouteChoice } from './text-prompt.js';
 import { showToast } from './toast.js';
+import { RoundsSection } from '../round/rounds-home.js';
 
 export interface HomeScreenCallbacks {
   newDoc: () => void;
@@ -89,6 +90,9 @@ export interface HomeScreenCallbacks {
   /** Resume a persisted collaboration session in this window (M3).
    *  Only consulted while the collab gate is open. */
   resumeSession?: (roomId: string) => void;
+  /** Ledger: reopen a saved round by path (the Rounds section). Omitted →
+   *  no Rounds section. Resolves false when the file is gone. */
+  openRound?: (path: string, name: string) => Promise<boolean>;
 }
 
 class HomeScreen {
@@ -103,6 +107,7 @@ class HomeScreen {
   private sessionsSection!: HTMLElement;
   private sessionsEl!: HTMLDivElement;
   private learnEl!: HTMLDivElement;
+  private rounds: RoundsSection | null = null;
   private backBtn!: HTMLButtonElement;
   private callbacks: HomeScreenCallbacks | null = null;
   private unsubscribe: (() => void) | null = null;
@@ -255,6 +260,13 @@ class HomeScreen {
     this.workspaceEl.className = 'pmd-home-workspace';
     this.workspaceSection.appendChild(this.workspaceEl);
     inner.appendChild(this.workspaceSection);
+
+    // Ledger: your rounds, above recent files.
+    const openRound = this.callbacks?.openRound;
+    if (openRound) {
+      this.rounds = new RoundsSection({ openRound: (path, name) => openRound(path, name) });
+      inner.appendChild(this.rounds.el);
+    }
 
     // Recent files.
     const recentsSection = document.createElement('section');
@@ -412,6 +424,7 @@ class HomeScreen {
     this.renderRecents();
     void this.renderSessions();
     this.renderLearn();
+    this.rounds?.render();
   }
 
   /** Show the home screen. `canReturnToDoc` (default false) is set
@@ -438,6 +451,7 @@ class HomeScreen {
     this.renderWorkspace();
     void this.renderSessions();
     this.renderLearn();
+    this.rounds?.render();
     this.notifyVisibility(true);
   }
 

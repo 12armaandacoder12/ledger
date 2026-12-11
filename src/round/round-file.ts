@@ -13,6 +13,7 @@
 import { gzip, gunzip, isGzip } from '../native/codec.js';
 import { createFlow, normalizeFlow, type Flow } from '../flow/model.js';
 import { initialProgress, normalizeProgress, type RoundProgress } from './round-flow.js';
+import { emptyTimes, normalizeTimes, type RoundTimes } from './in-round.js';
 
 export const ROUND_FORMAT_ID = 'ledger-round';
 export const ROUND_FORMAT_VERSION = 1;
@@ -38,7 +39,13 @@ export interface RoundInfo {
   decision: '' | 'aff' | 'neg';
   /** Email-chain addresses for this round, as typed. */
   emailChain: string;
+  /** Judge mode: speaker points and comments for each debater. */
+  affPoints: string;
+  negPoints: string;
 }
+
+/** Judge card tracking: how each card in a debater's doc was read. */
+export type CardMark = 'read' | 'unread' | 'clipped';
 
 export type RoundDocRole = 'speech' | 'opponent' | 'other';
 
@@ -67,6 +74,10 @@ export interface Round {
   layout: RoundLayout;
   /** Where the round is up to (stage, current speech). */
   progress: RoundProgress;
+  /** Time used per speech and prep used per side. */
+  times: RoundTimes;
+  /** Judge card tracking, keyed by the card's tag id. */
+  cardMarks: Record<string, CardMark>;
 }
 
 interface RoundEnvelope {
@@ -79,6 +90,8 @@ interface RoundEnvelope {
   docs: Array<Omit<RoundDoc, 'bytes'> & { bytes: string }>;
   layout: RoundLayout;
   progress?: RoundProgress;
+  times?: RoundTimes;
+  cardMarks?: Record<string, CardMark>;
 }
 
 export function emptyRoundInfo(): RoundInfo {
@@ -96,6 +109,8 @@ export function emptyRoundInfo(): RoundInfo {
     negName: '',
     decision: '',
     emailChain: '',
+    affPoints: '',
+    negPoints: '',
   };
 }
 
@@ -106,6 +121,8 @@ export function createRound(flow: Flow = createFlow()): Round {
     docs: [],
     layout: { flowVisible: true, flowWidth: 520 },
     progress: initialProgress(),
+    times: emptyTimes(),
+    cardMarks: {},
   };
 }
 
@@ -147,6 +164,8 @@ export function encodeRound(round: Round, createdBy = 'Ledger'): Uint8Array {
     })),
     layout: normalizeLayout(round.layout),
     progress: normalizeProgress(round.progress),
+    times: normalizeTimes(round.times),
+    cardMarks: normalizeCardMarks(round.cardMarks),
   };
   return gzip(new TextEncoder().encode(JSON.stringify(env)));
 }
@@ -203,7 +222,18 @@ export function decodeRound(bytes: Uint8Array): Round {
     docs,
     layout: normalizeLayout(env.layout),
     progress: normalizeProgress(env.progress),
+    times: normalizeTimes(env.times),
+    cardMarks: normalizeCardMarks(env.cardMarks),
   };
+}
+
+export function normalizeCardMarks(raw: unknown): Record<string, CardMark> {
+  const out: Record<string, CardMark> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (k && k.length <= 100 && (v === 'read' || v === 'unread' || v === 'clipped')) out[k] = v;
+  }
+  return out;
 }
 
 /** Upgrade older envelopes in place. v1 is the first version. */
@@ -230,6 +260,8 @@ export function normalizeInfo(raw: unknown): RoundInfo {
     negName: str('negName'),
     decision: r['decision'] === 'aff' || r['decision'] === 'neg' ? r['decision'] : '',
     emailChain: str('emailChain', 2000),
+    affPoints: str('affPoints', 10),
+    negPoints: str('negPoints', 10),
   };
 }
 

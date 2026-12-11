@@ -694,6 +694,11 @@ export class BrowserHost implements Host {
     return { ok: false, error: 'unsupported', message: 'Loading Tabroom pages needs the Ledger desktop app.' };
   }
 
+  /** A tab: the caselist window and its download hand-off are desktop-only. */
+  async openCaselist(url: string): Promise<void> {
+    window.open(url, '_blank', 'noopener');
+  }
+
   isAppQuitting(): boolean {
     // No app to quit in a browser tab; the workspace store never records
     // web documents anyway (no serializable handle), so "keep" is inert.

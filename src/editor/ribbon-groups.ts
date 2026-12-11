@@ -313,6 +313,8 @@ export const RIBBON_GROUPS: RibbonGroup[] = [
       'ledgerOpenRound',
       'ledgerShowDrops',
       'ledgerToggleFlowLayout',
+      'ledgerToggleTournament',
+      'ledgerRoundTour',
     ],
   },
   {

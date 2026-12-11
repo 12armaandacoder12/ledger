@@ -390,7 +390,7 @@ import { wireWebEditionHeaderButtons } from './web-download.js';
 import { computeSelectionChrome, type SelectionChrome } from './selection-chrome.js';
 import { formatSpeechFilename } from './speech-filename.js';
 import { isBackdropClick } from './backdrop-click.js';
-import { installLedger, ledgerRibbonHooks } from '../flow/integration.js';
+import { installLedger, ledgerRibbonHooks, openLedgerRoundPath } from '../flow/integration.js';
 
 // Install the last-resort error hooks before ANY app wiring — an exception
 // during boot or in a fire-and-forget flow must never be invisible again.
@@ -4767,6 +4767,8 @@ const VIEWLESS_RIBBON_COMMANDS = new Set<AnyCommandId>([
   'ledgerOpenRound',
   'ledgerShowDrops',
   'ledgerToggleFlowLayout',
+  'ledgerRoundTour',
+  'ledgerToggleTournament',
   'newDocument',
   // Settings-only; no doc needed.
   'resetDefaultColors',
@@ -7727,6 +7729,16 @@ async function resumeSessionFromHome(roomId: string): Promise<void> {
 }
 
 const homeCallbacks: HomeScreenCallbacks = {
+  // Ledger: reopen a saved round from the Rounds section (desktop: by path).
+  ...(getElectronHost()
+    ? {
+        openRound: async (path: string, name: string) => {
+          const ok = await openLedgerRoundPath(path, name);
+          if (ok) homeScreen.hide();
+          return ok;
+        },
+      }
+    : {}),
   // Single-doc: load in-place in this window. Multi-pane: hide
   // home and route through the shell flows, which present the
   // slot-routing UI over the now-visible workspace.
@@ -10396,7 +10408,9 @@ void quickCardsStore.init();
 // Pre-warm the search palette's file cache during idle, before it's ever
 // opened, so the first search's `.docx` parse is already cached and never
 // janks a keystroke. No-op off Electron / without a file-search root.
-prewarmQuickCardFiles();
+// Ledger tournament mode skips the boot-time background index warm (battery);
+// the palette still warms on open.
+if (!settings.get('ledgerTournamentMode')) prewarmQuickCardFiles();
 
 // Single cross-window dropzone pill, anchored to the editor's
 // bottom-left corner (NOT the nav pane — dragging onto a nav-bottom
@@ -10921,6 +10935,22 @@ function bootLedger(): void {
         return true;
       },
       newSpeechDocument: () => ribbonContext.newSpeechDocument(),
+      // Find my block: the search palette over your evidence files.
+      searchEvidence: (query) => {
+        if (!getElectronHost()) {
+          showToast('Searching your evidence files needs the desktop app.');
+          return;
+        }
+        const v = getActiveView();
+        quickCardSearchUI.open({
+          view: v,
+          paneEl: (v?.dom.closest('.pmd-pane') as HTMLElement | null) ?? editorEl ?? null,
+          runCommand: runRibbonCommandById,
+          openFilePath: openFileByPath,
+          docPath: v ? getViewDocPath(v) : null,
+          initialQuery: `f ${query}`,
+        });
+      },
     });
   } catch (err) {
     // The flow must never stop the editor from booting.

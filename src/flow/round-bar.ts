@@ -23,6 +23,8 @@ export interface RoundBarState {
   decision: '' | 'aff' | 'neg';
   /** The round's judge field ("" when unknown). */
   judge: string;
+  /** Whether the Round tools panel is open. */
+  toolsOpen: boolean;
 }
 
 export interface RoundBarHost {
@@ -36,6 +38,7 @@ export interface RoundBarHost {
   onMode(): void;
   onTabroom(): void;
   onParadigm(anchor: HTMLElement): void;
+  onTools(): void;
 }
 
 const STAGES: Array<[RoundStage, string]> = [
@@ -79,6 +82,12 @@ export class RoundBar {
     );
     mode.className = 'ldg-rb-mode';
     top.append(stages, mode);
+    const tools = button('Tools', s.mode === 'judge' ? 'Card tracking, ballot and review' : 'Answer check, speech fit, guide and review (Ctrl+Shift+A)', () =>
+      this.host.onTools(),
+    );
+    tools.className = 'ldg-rb-tools';
+    tools.setAttribute('aria-pressed', String(s.toolsOpen));
+    top.append(tools);
     if (s.mode !== 'judge') {
       if (s.progress.stage === 'before') {
         const tr = button('Tabroom', 'Set up this round from a Tabroom pairings link', () => this.host.onTabroom());

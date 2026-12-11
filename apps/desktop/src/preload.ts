@@ -1017,6 +1017,20 @@ contextBridge.exposeInMainWorld('electronAPI', {
   /** Read-only GET of a public https://www.tabroom.com page, done in main
    *  (allow-listed host, no cookies/credentials). See tabroom-fetch.ts. */
   tabroomFetch: (url: string): Promise<Record<string, unknown>> => ipcRenderer.invoke('tabroom:fetch', url),
+
+  /** The caselist in its own window (own session; the user signs in there).
+   *  Word docs downloaded there come back through `onCaselistDownload`. */
+  openCaselist: (url: string): Promise<boolean> => ipcRenderer.invoke('caselist:open', url),
+  onCaselistDownload(handler: (file: { name: string; bytes: Uint8Array; url: string }) => void): () => void {
+    const listener = (_evt: unknown, file: { name: string; bytes: Uint8Array; url: string }): void => handler(file);
+    ipcRenderer.on('caselist:downloaded', listener);
+    return () => ipcRenderer.removeListener('caselist:downloaded', listener);
+  },
+  onCaselistNavigate(handler: (url: string) => void): () => void {
+    const listener = (_evt: unknown, url: string): void => handler(url);
+    ipcRenderer.on('caselist:navigated', listener);
+    return () => ipcRenderer.removeListener('caselist:navigated', listener);
+  },
   /** Plugin bridge (plugin API v1 — see the plugin API spec). Jump
    *  broadcast + flow-app discovery/POST relay resolve through main;
    *  the jump request/result pair mirrors the external-insert pair

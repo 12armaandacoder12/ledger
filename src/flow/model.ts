@@ -52,7 +52,16 @@ export interface Cell {
   bold?: boolean;
   status?: CellStatus;
   link?: CellLink;
+  /** Marked "ask in CX" (opponent's argument) or "use in speech" (a CX answer). */
+  cx?: boolean;
+  /** Judge mode: a reason for decision (voting issue) for the ballot. */
+  reason?: boolean;
+  /** A comment on the cell (a coach's note, or your own). */
+  note?: string;
 }
+
+/** Boolean cell marks that toggle on and off. */
+export type CellFlag = 'cx' | 'reason';
 
 export type SheetKind = 'aff' | 'neg' | 'cx';
 
@@ -177,6 +186,9 @@ function normalizeCell(c: unknown): Cell {
   const cell: Cell = { text: typeof raw.text === 'string' ? raw.text : '' };
   if (raw.bold) cell.bold = true;
   if (raw.status === 'dropped' || raw.status === 'extended') cell.status = raw.status;
+  if (raw.cx === true) cell.cx = true;
+  if (raw.reason === true) cell.reason = true;
+  if (typeof raw.note === 'string' && raw.note.trim()) cell.note = raw.note.slice(0, 4000);
   if (raw.link && typeof raw.link.docId === 'string' && typeof raw.link.headingId === 'string') {
     cell.link = { docId: raw.link.docId, headingId: raw.link.headingId };
     if (typeof raw.link.docTitle === 'string') cell.link.docTitle = raw.link.docTitle;
@@ -353,9 +365,97 @@ export class FlowStore {
         delete c.bold;
         delete c.status;
         delete c.link;
+        delete c.cx;
+        delete c.reason;
+        delete c.note;
       },
       'clear',
     );
+  }
+
+  /** Toggle a mark on the non-empty cells in `refs` (all on → all off). */
+  toggleFlag(refs: CellRef[], flag: CellFlag): boolean {
+    const filled = refs.filter((r) => !isEmptyCell(this.getCell(r)));
+    if (filled.length === 0) return false;
+    const all = filled.every((r) => this.getCell(r)?.[flag]);
+    return this.updateCells(filled, (c) => {
+      if (all) delete c[flag];
+      else c[flag] = true;
+    });
+  }
+
+  /** Set (or with an empty string, remove) a cell's note. */
+  setNote(ref: CellRef, note: string): boolean {
+    return this.updateCells(
+      [ref],
+      (c) => {
+        const t = note.trim();
+        if (t) c.note = t.slice(0, 4000);
+        else delete c.note;
+      },
+      'note',
+    );
+  }
+
+  /**
+   * Extend an argument into a later column: write "→ text" (keeping the card
+   * link) on the same row of `toCol`, or on a new row just below when that
+   * cell is taken, and mark the source extended. Returns the new cell's ref.
+   */
+  extendForward(ref: CellRef, toCol: number): CellRef | null {
+    let out: CellRef | null = null;
+    this.mutate('extend', (f) => {
+      const sheet = f.sheets.find((s) => s.id === ref.sheetId);
+      const src = sheet?.rows[ref.row]?.[ref.col];
+      if (!sheet || !src || isEmptyCell(src) || toCol <= ref.col || toCol >= sheet.columns.length) return false;
+      let row = ref.row;
+      if (!isEmptyCell(sheet.rows[row]![toCol])) {
+        row = ref.row + 1;
+        sheet.rows.splice(row, 0, emptyRow(sheet.columns.length));
+      }
+      const text = src.text.replace(/^\s*(→\s*)+/, '');
+      const cell: Cell = { text: `→ ${text}` };
+      if (src.link) cell.link = { ...src.link };
+      sheet.rows[row]![toCol] = cell;
+      src.status = 'extended';
+      ensureTrailingRows(sheet);
+      out = { sheetId: sheet.id, row, col: toCol };
+      return true;
+    });
+    return out;
+  }
+
+  /**
+   * Add "? text" for an opponent argument to the CX sheet: the CX of the
+   * speech it came from (CX of AC for aff arguments, CX of NC for neg),
+   * below the questions already there. Creates the CX sheet if missing.
+   */
+  addCxQuestion(ref: CellRef): CellRef | null {
+    const srcSheet = this.sheet(ref.sheetId);
+    const src = this.getCell(ref);
+    if (!srcSheet || !src || isEmptyCell(src) || srcSheet.kind === 'cx') return null;
+    const side = srcSheet.columns[ref.col]?.side ?? 'aff';
+    let out: CellRef | null = null;
+    this.mutate('cx', (f) => {
+      let cx = f.sheets.find((s) => s.kind === 'cx');
+      if (!cx) {
+        cx = createSheet('CX', 'cx');
+        f.sheets.push(cx);
+      }
+      // CX of AC (asked by the neg) is about aff arguments; CX of NC the reverse.
+      const col = Math.max(0, cx.columns.findIndex((c) => c.side !== side));
+      let row = 0;
+      for (let r = 0; r < cx.rows.length; r++) if (!isEmptyCell(cx.rows[r]![col])) row = r + 1;
+      while (row >= cx.rows.length) cx.rows.push(emptyRow(cx.columns.length));
+      const q: Cell = { text: `? ${src.text.replace(/^\s*\?\s*/, '')}` };
+      if (src.link) q.link = { ...src.link };
+      cx.rows[row]![col] = q;
+      f.sheets.find((s) => s.id === ref.sheetId)!.rows[ref.row]![ref.col]!.cx = true;
+      ensureTrailingRows(cx);
+      out = { sheetId: cx.id, row, col };
+      return true;
+    });
+    return out;
   }
 
   /**
@@ -580,5 +680,104 @@ export function findDrops(flow: Flow): DropInfo[] {
       }
     }
   }
+  return out;
+}
+
+// ── In-round queries ───────────────────────────────────────────────────
+
+export interface FlowItem {
+  sheetId: string;
+  sheetName: string;
+  row: number;
+  col: number;
+  text: string;
+  speech: string;
+}
+
+function flowItem(sheet: Sheet, row: number, col: number): FlowItem {
+  return {
+    sheetId: sheet.id,
+    sheetName: sheet.name,
+    row,
+    col,
+    text: sheet.rows[row]![col]!.text,
+    speech: sheet.columns[col]!.id,
+  };
+}
+
+/** Squash text for loose "is this in my doc" matching. */
+export function looseText(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/^[\s→?*•\-–—\d.)]+/, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+export interface AnswerCheck {
+  /** The speech being checked, e.g. "1AR". */
+  speech: string;
+  /** Opponent arguments with no answer in this speech or an earlier one of yours. */
+  unanswered: FlowItem[];
+  /** Answers flowed in this speech's column that aren't in the speech doc yet. */
+  notInDoc: FlowItem[];
+  /** True when there was speech-doc text to compare against. */
+  checkedDoc: boolean;
+}
+
+/**
+ * Before or during a speech: what's still unanswered, and what's on the flow
+ * but not in the doc. `docText` is the speech doc's plain text (or null).
+ */
+export function answerCheck(flow: Flow, speech: string, docText: string | null): AnswerCheck {
+  const unanswered: FlowItem[] = [];
+  const notInDoc: FlowItem[] = [];
+  const doc = docText ? looseText(docText) : '';
+  for (const sheet of flow.sheets) {
+    if (sheet.kind === 'cx') continue;
+    const target = sheet.columns.findIndex((c) => c.id === speech);
+    if (target < 0) continue;
+    const mySide = sheet.columns[target]!.side;
+    for (let r = 0; r < sheet.rows.length; r++) {
+      const row = sheet.rows[r]!;
+      for (let c = 0; c < target; c++) {
+        if (sheet.columns[c]!.side === mySide || isEmptyCell(row[c])) continue;
+        // Answered by anything of mine to its right, up to this speech.
+        const answered = row.some(
+          (x, i) => i > c && i <= target && sheet.columns[i]!.side === mySide && !isEmptyCell(x),
+        );
+        if (!answered && row[c]!.status !== 'dropped') unanswered.push(flowItem(sheet, r, c));
+      }
+      const mine = row[target];
+      if (docText !== null && mine && !isEmptyCell(mine)) {
+        const t = looseText(mine.text);
+        if (t.length >= 3 && !doc.includes(t)) notInDoc.push(flowItem(sheet, r, target));
+      }
+    }
+  }
+  return { speech, unanswered, notInDoc, checkedDoc: docText !== null };
+}
+
+/** Every cell marked as a voting issue, in flow order. */
+export function reasonCells(flow: Flow): FlowItem[] {
+  const out: FlowItem[] = [];
+  for (const sheet of flow.sheets)
+    sheet.rows.forEach((row, r) =>
+      row.forEach((c, i) => {
+        if (c.reason && !isEmptyCell(c)) out.push(flowItem(sheet, r, i));
+      }),
+    );
+  return out;
+}
+
+/** Every cell with a note, in flow order. */
+export function notedCells(flow: Flow): Array<FlowItem & { note: string }> {
+  const out: Array<FlowItem & { note: string }> = [];
+  for (const sheet of flow.sheets)
+    sheet.rows.forEach((row, r) =>
+      row.forEach((c, i) => {
+        if (c.note) out.push({ ...flowItem(sheet, r, i), note: c.note });
+      }),
+    );
   return out;
 }

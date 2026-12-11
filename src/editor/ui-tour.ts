@@ -720,3 +720,15 @@ export function maybeAutoStartUiTour(force = false): boolean {
   }, 500);
   return true;
 }
+
+/** Run a tour with its own steps (Ledger's per-mode Round tours). */
+export function startCustomTour(steps: TourStep[]): void {
+  controller?.end();
+  controller = new UiTourController(steps);
+  controller.start();
+}
+
+/** Is any tour on screen now? */
+export function uiTourRunning(): boolean {
+  return controller?.running === true;
+}

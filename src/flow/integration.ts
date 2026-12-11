@@ -13,21 +13,22 @@
  * stable editor modules, so the editor's own files barely change.
  */
 
-import { AllSelection } from 'prosemirror-state';
+import { AllSelection, TextSelection } from 'prosemirror-state';
 import { Fragment, Slice, type Node as PMNode } from 'prosemirror-model';
 import type { EditorView } from 'prosemirror-view';
 import { schema } from '../schema/index.js';
-import { serializeNative } from '../native/index.js';
+import { parseNative, serializeNative } from '../native/index.js';
 import { extractSelection } from '../editor/plugin-extract.js';
 import { jumpToTokenInView } from '../editor/plugin-jump.js';
 import type { ExtractedItem } from '../editor/plugin-api.js';
 import { sendSliceToSpeech } from '../editor/speech-doc-send.js';
 import { getSpeechDocResolver } from '../editor/speech-doc-registry.js';
-import { getHost } from '../editor/host/index.js';
+import { getHost, getElectronHost } from '../editor/host/index.js';
+import { countReadAloudSplit, readTimeSeconds } from '../editor/word-count.js';
 import { showToast } from '../editor/toast.js';
 import { promptForText, promptForChoice, confirmDialog } from '../editor/text-prompt.js';
 import { flowToXlsx, xlsxToFlow } from './xlsx.js';
-import { settings } from '../editor/settings.js';
+import { hasCustomizedSettings, settings } from '../editor/settings.js';
 import {
   getPrepRemainingMs,
   getTimerState,
@@ -44,6 +45,7 @@ import { toDocx } from '../export/index.js';
 import {
   FlowStore,
   LD_SPEECHES,
+  answerCheck,
   findDrops,
   isEmptyCell,
   type CellRef,
@@ -54,11 +56,13 @@ import { FlowPane, type FlowLayout } from './view.js';
 import { mergeAutocomplete, isValidKey, type AutocompleteMap } from './autocomplete.js';
 import { createFlowForMode, isLedgerMode, MODE_AUTOCOMPLETE, MODE_LABELS, type LedgerMode } from './modes.js';
 import { RoundBar } from './round-bar.js';
+import { RoundPanel, type PanelCard, type RoundPanelHost } from './round-panel.js';
 import {
   createRound,
   decodeRound,
   encodeRound,
   newRoundDocId,
+  normalizeCardMarks,
   normalizeInfo,
   roundFilename,
   ROUND_FILE_EXTENSION,
@@ -66,10 +70,37 @@ import {
   type RoundDoc,
   type RoundDocRole,
   type RoundInfo,
+  type CardMark,
 } from '../round/round-file.js';
+import {
+  buildReview,
+  cardsOf,
+  citesText,
+  emptyTimes,
+  normalizeTimes,
+  roundReport,
+  usedLabel,
+  type DisclosureDoc,
+  type RoundTimes,
+} from '../round/in-round.js';
+import { caselistUrlFor, rememberPage, speechFromTitle } from '../round/caselist.js';
+import { markModeTourSeen, modeTourSeen, modeTourSteps } from '../round/mode-tour.js';
+import { onNextUiTourEnd, startCustomTour, uiTourRunning } from '../editor/ui-tour.js';
+import {
+  entryFor,
+  getMyParadigm,
+  judgedWith,
+  listRounds,
+  pointsHistory,
+  recordVsOpponent,
+  recordWithJudge,
+  setMyParadigm,
+  upsertRound,
+} from '../round/rounds-library.js';
 import {
   LD_ROUND,
   finishRound,
+  formatClock,
   identifySegment,
   initialProgress,
   isMine,
@@ -98,6 +129,8 @@ export interface LedgerDeps {
   openPath(path: string, name: string): Promise<boolean>;
   /** Run the editor's own New Speech Document flow. */
   newSpeechDocument(): void;
+  /** Open the search palette over your evidence files with `query` typed. */
+  searchEvidence?(query: string): void;
 }
 
 /** A document that belongs to the round, tracked by editor session uid. */
@@ -136,7 +169,19 @@ export const ledgerRibbonHooks = {
   ledgerToggleFlowLayout: (): void => {
     settings.set('ledgerFlowSingleSheet', !settings.get('ledgerFlowSingleSheet'));
   },
+  ledgerRoundTour: (): void => controller?.roundTour(),
+  ledgerToggleTournament: (): void => {
+    const on = !settings.get('ledgerTournamentMode');
+    settings.set('ledgerTournamentMode', on);
+    showToast(on ? 'Tournament mode on. Turn it off from the mode button on the Round bar.' : 'Tournament mode off.');
+  },
 };
+
+/** Reopen a saved round by path (Home's Rounds section). */
+export async function openLedgerRoundPath(path: string, name: string): Promise<boolean> {
+  if (!controller) return false;
+  return controller.openRoundPath(path, name);
+}
 
 export function installLedger(deps: LedgerDeps): LedgerController {
   if (controller) return controller;
@@ -164,10 +209,13 @@ export class LedgerController {
   private autocomplete: AutocompleteMap;
   /** Where the round is up to; the Round bar renders it. */
   private progress: RoundProgress = initialProgress();
+  private times: RoundTimes = emptyTimes();
+  private cardMarks: Record<string, CardMark> = {};
   /** A segment the user started from the Round bar, so the timer handler
    *  doesn't have to guess which 3:00 segment it is. */
   private pendingSegment: number | null = null;
   private bar!: RoundBar;
+  private panel!: RoundPanel;
   private lastTimer: TimerState | null = null;
   private titleEl!: HTMLElement;
   private statusEl!: HTMLElement;
@@ -178,6 +226,9 @@ export class LedgerController {
     const round = createRound(createFlowForMode(currentMode()));
     this.info = restored?.info ?? round.info;
     this.progress = restored?.progress ?? round.progress;
+    this.times = restored?.times ?? round.times;
+    this.cardMarks = restored?.cardMarks ?? round.cardMarks;
+    this.applyCardMarks();
     this.store = new FlowStore(restored?.flow ?? round.flow);
     this.docs = restored?.docs ?? [];
     this.fileHandle = restored?.fileHandle ?? null;
@@ -202,10 +253,15 @@ export class LedgerController {
       onMode: () => void this.pickMode(false),
       onTabroom: () => void this.setupFromTabroom(),
       onParadigm: (anchor) => this.showParadigm(anchor),
+      onTools: () => {
+        this.panel.toggle();
+        this.renderBar();
+      },
     });
     const paneRoot = document.createElement('div');
     paneRoot.className = 'ldg-pane-root';
-    this.host.append(header, this.bar.el, paneRoot);
+    this.panel = new RoundPanel(this.panelHost());
+    this.host.append(header, this.bar.el, this.panel.el, paneRoot);
     this.installResizeHandle();
     document.body.appendChild(this.host);
 
@@ -228,6 +284,9 @@ export class LedgerController {
       onLayoutChange: (layout) => settings.set('ledgerFlowSingleSheet', layout === 'single'),
       onShowDrops: () => this.showDrops(),
       onAddAutocomplete: () => void this.addAutocomplete(),
+      onFindBlock: (text) => this.findBlock(text),
+      onAnswerCheck: () => this.panel.show(currentMode() === 'judge' ? 'review' : 'speech'),
+      onMessage: (text) => showToast(text, { durationMs: 2200 }),
     });
 
     this.store.subscribe((_f, reason) => {
@@ -236,16 +295,27 @@ export class LedgerController {
         return;
       }
       this.markDirty();
+      this.schedulePanelRefresh();
     });
     let lastMode = currentMode();
+    applyTournamentMode();
     settings.subscribe(() => {
       this.pane.setLayout(currentLayout());
+      applyTournamentMode();
       const mode = currentMode();
       if (mode !== lastMode) {
         lastMode = mode;
         this.autocomplete = this.buildAutocomplete();
         document.body.dataset['ldgMode'] = mode;
+        this.applyCardMarks();
+        if (this.panel.isOpen()) this.panel.show();
         this.renderBar();
+        // Changed in Settings: point at this mode's tour once, without
+        // opening it over the Settings dialog.
+        if (!this.pickingMode && !modeTourSeen(mode)) {
+          markModeTourSeen(mode);
+          showToast(`${MODE_LABELS[mode].name}. For a quick tour, run "Ledger: Round Tour" from the command bar.`, { durationMs: 6000 });
+        }
       }
     });
     document.body.dataset['ldgMode'] = currentMode();
@@ -265,7 +335,12 @@ export class LedgerController {
     // First run: ask how Ledger will be used. Skipped under the test runner,
     // where the whole-app tests drive the editor without answering it.
     if (!isLedgerMode(settings.get('ledgerMode')) && (import.meta as { env?: Record<string, unknown> }).env?.['MODE'] !== 'test') {
-      window.setTimeout(() => void this.pickMode(true), 400);
+      // After the general UI tour when one is coming, so the two never stack.
+      window.setTimeout(() => {
+        const tourComing = uiTourRunning() || (!settings.get('hasSeenUiTour') && !hasCustomizedSettings());
+        if (tourComing) onNextUiTourEnd(() => window.setTimeout(() => void this.pickMode(true), 250));
+        else void this.pickMode(true);
+      }, 400);
     }
   }
 
@@ -511,6 +586,8 @@ export class LedgerController {
         docs: this.collectDocs(),
         layout: { flowVisible: this.visible, flowWidth: this.width },
         progress: this.progress,
+        times: this.times,
+        cardMarks: this.cardMarks,
       },
       `Ledger ${this.deps.appVersion}`,
     );
@@ -559,6 +636,21 @@ export class LedgerController {
     });
     if (!file) return;
     if (/\.xlsx$/i.test(file.name)) return this.importXlsx(file.name, file.bytes);
+    await this.loadRoundFile(file.name, file.bytes, typeof file.handle === 'string' ? file.handle : (file.handle ?? null));
+  }
+
+  /** Open a saved round from disk by path (the rounds library on Home). */
+  async openRoundPath(path: string, name: string): Promise<boolean> {
+    const electron = getElectronHost();
+    if (!electron) return false;
+    const file = await electron.readFileAtPath(path).catch(() => null);
+    if (!file) return false;
+    await this.loadRoundFile(file.name || name, file.bytes, file.handle ?? path);
+    return true;
+  }
+
+  private async loadRoundFile(name: string, bytes: Uint8Array, handle: unknown): Promise<void> {
+    const file = { name, bytes, handle };
     if (!(await this.confirmDiscard())) return;
     let round;
     try {
@@ -569,6 +661,9 @@ export class LedgerController {
     }
     this.info = round.info;
     this.progress = round.progress;
+    this.times = round.times;
+    this.cardMarks = round.cardMarks;
+    this.applyCardMarks();
     this.store.load(round.flow);
     this.docs = [];
     this.fileHandle = file.handle ?? null;
@@ -615,6 +710,9 @@ export class LedgerController {
       this.fileHandle = null;
       this.fileName = null;
       this.progress = round.progress;
+      this.times = round.times;
+      this.cardMarks = round.cardMarks;
+      this.applyCardMarks();
       this.pendingSegment = null;
       this.pane.setCurrentSpeech(null);
       this.markDirty();
@@ -715,6 +813,9 @@ export class LedgerController {
     const round = createRound(createFlowForMode(currentMode()));
     this.info = round.info;
     this.progress = round.progress;
+    this.times = round.times;
+    this.cardMarks = round.cardMarks;
+    this.applyCardMarks();
     this.store.load(round.flow);
     this.docs = [];
     this.fileHandle = null;
@@ -764,6 +865,322 @@ export class LedgerController {
     this.dirty = false;
     this.updateHeader();
     this.writeJournalNow();
+    this.indexRound();
+  }
+
+  // ── Rounds library ───────────────────────────────────────────────────
+
+  /** Keep this round's entry in the rounds library current. */
+  private indexRound(): void {
+    try {
+      upsertRound(
+        entryFor(this.info, this.store.get(), {
+          path: typeof this.fileHandle === 'string' ? this.fileHandle : null,
+          fileName: this.fileName ?? roundFilename(this.info),
+          mode: currentMode(),
+        }),
+      );
+    } catch (err) {
+      console.warn('[ledger] rounds index update failed', err);
+    }
+  }
+
+  // ── Round tools panel ────────────────────────────────────────────────
+
+  private panelRefreshTimer: number | null = null;
+
+  private schedulePanelRefresh(): void {
+    if (!this.panel?.isOpen() || this.panelRefreshTimer !== null) return;
+    this.panelRefreshTimer = window.setTimeout(() => {
+      this.panelRefreshTimer = null;
+      this.panel.refresh();
+    }, 300);
+  }
+
+  /** The speech to check: yours now running, else your next one. */
+  private speechToCheck(): string | null {
+    const side = this.info.side;
+    if (!side || currentMode() === 'judge') return null;
+    const cur = this.progress.stage === 'during' ? this.progress.current : -1;
+    const now = cur >= 0 ? LD_ROUND[cur] : null;
+    if (now && now.kind === 'speech' && now.side === side) return now.id;
+    const next = LD_ROUND.find((s, i) => i > cur && s.kind === 'speech' && s.side === side);
+    return next?.id ?? null;
+  }
+
+  private speechView(): EditorView | null {
+    return getSpeechDocResolver().getSpeechView();
+  }
+
+  private panelHost(): RoundPanelHost {
+    return {
+      mode: () => currentMode(),
+      flow: () => this.store.get(),
+      info: () => this.info,
+      speechToCheck: () => this.speechToCheck(),
+      currentSpeech: () =>
+        this.progress.stage === 'during' && this.progress.current >= 0 ? LD_ROUND[this.progress.current]!.id : null,
+      answerCheck: (speech) => {
+        const view = this.speechView();
+        return answerCheck(this.store.get(), speech, view ? view.state.doc.textBetween(0, view.state.doc.content.size, '\n', ' ') : null);
+      },
+      speechReadSeconds: () => {
+        const view = this.speechView();
+        const reader = settings.get('readers')[0];
+        if (!view || !reader) return null;
+        return readTimeSeconds(countReadAloudSplit(view.state.doc), reader);
+      },
+      review: () => buildReview(this.store.get(), this.times),
+      scouting: () => this.scouting(),
+      jumpTo: (item) => this.jumpToCell(item.sheetId, item.row, item.col),
+      setInfo: (patch) => this.setInfo(patch),
+      exportReview: () => this.printReview(),
+      sendToCoach: () => void this.sendToCoach(),
+      cardDocs: () => this.cardDocs(),
+      cardsOf: (uid) => this.cardsOfView(uid),
+      cardMarks: () => this.cardMarks,
+      setCardMark: (id, mark) => {
+        const next = { ...this.cardMarks };
+        if (mark) next[id] = mark;
+        else delete next[id];
+        this.cardMarks = next;
+        this.applyCardMarks();
+        this.markDirty();
+      },
+      focusCard: (uid, id) => this.focusCard(uid, id),
+      judgedWith: () => judgedWith([this.info.affName, this.info.negName]).filter((r) => r.key !== this.libraryKey()),
+      pointsHistory: () => pointsHistory(listRounds().filter((r) => r.key !== this.libraryKey())),
+      myParadigm: () => getMyParadigm(),
+      setMyParadigm: (text) => setMyParadigm(text),
+      copy: (text, what) => void this.copyText(text, what),
+    };
+  }
+
+  /** What the rounds library knows about this opponent and judge. */
+  private scouting(): string[] {
+    const out: string[] = [];
+    const key = this.libraryKey();
+    const all = listRounds().filter((r) => r.key !== key);
+    if (this.info.opponent) {
+      const vs = recordVsOpponent(this.info.opponent, all);
+      const last = vs.rounds[0];
+      if (last) {
+        const where = [last.tournament, last.round && `R${last.round}`].filter(Boolean).join(' ');
+        out.push(
+          `Last time vs ${this.info.opponent}: ${last.result || 'no result'}${where ? ` at ${where}` : ''}` +
+            (vs.rounds.length > 1 ? ` (${vs.wins}–${vs.losses} overall)` : ''),
+        );
+      }
+    }
+    for (const j of judgeNames(this.info.judge)) {
+      const rec = recordWithJudge(j, all);
+      if (rec.rounds.length) out.push(`In front of ${j}: ${rec.wins}–${rec.losses}`);
+    }
+    return out;
+  }
+
+  private libraryKey(): string {
+    return entryFor(this.info, this.store.get(), {
+      path: typeof this.fileHandle === 'string' ? this.fileHandle : null,
+      fileName: '',
+      mode: currentMode(),
+    }).key;
+  }
+
+  private async copyText(text: string, what: string): Promise<void> {
+    if (!text.trim()) {
+      showToast(`Nothing to copy yet.`);
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(`${what} copied`);
+    } catch {
+      showToast(`Couldn't reach the clipboard. Select the text and copy it instead.`);
+    }
+  }
+
+  /** Select a cell on the flow and focus it. */
+  private jumpToCell(sheetId: string, row: number, col: number): void {
+    this.setVisible(true);
+    this.store.setActiveSheet(sheetId);
+    this.pane.select({ sheetId, row, col });
+    this.pane.focus();
+  }
+
+  /** Ctrl+Shift+F: search your evidence files for a block on this argument. */
+  private findBlock(text: string): void {
+    const query = blockQuery(text);
+    if (!this.deps.searchEvidence) {
+      showToast('Searching your evidence files needs the desktop app.');
+      return;
+    }
+    this.deps.searchEvidence(query);
+  }
+
+  // ── Judge: card tracking ──
+
+  /** Docs open in this window that aren't your own speech doc. */
+  private cardDocs(): Array<{ uid: string; title: string }> {
+    const resolver = getSpeechDocResolver();
+    const speechUid = currentMode() === 'judge' ? null : resolver.getSpeechUid();
+    const out: Array<{ uid: string; title: string }> = [];
+    for (const { uid, view } of resolver.allViews()) {
+      if (uid === speechUid) continue;
+      if (!view.state.doc.textContent.trim()) continue;
+      const tracked = this.docs.find((d) => d.uid === uid);
+      out.push({ uid, title: tracked?.title ?? firstHeading(view) ?? `Document ${out.length + 1}` });
+    }
+    return out;
+  }
+
+  private cardsOfView(uid: string): PanelCard[] {
+    const view = getSpeechDocResolver().viewForUid(uid);
+    if (!view) return [];
+    const out: PanelCard[] = [];
+    view.state.doc.descendants((node) => {
+      if (node.type.name !== 'card') return true;
+      let id = '';
+      let tag = '';
+      let cite = '';
+      node.forEach((child) => {
+        if (child.type.name === 'tag' && !id) {
+          id = String(child.attrs['id'] ?? '');
+          tag = child.textContent.trim();
+        } else if (child.type.name === 'cite_paragraph' && !cite) cite = child.textContent.trim();
+      });
+      if (id) out.push({ id, tag, cite });
+      return false;
+    });
+    return out;
+  }
+
+  private focusCard(uid: string, id: string): void {
+    const view = getSpeechDocResolver().viewForUid(uid);
+    if (!view) return;
+    let pos = -1;
+    view.state.doc.descendants((node, at) => {
+      if (pos >= 0) return false;
+      if (node.type.name === 'tag' && node.attrs['id'] === id) {
+        pos = at;
+        return false;
+      }
+      return true;
+    });
+    if (pos < 0) return;
+    const tr = view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(pos + 1))).scrollIntoView();
+    view.dispatch(tr);
+    view.focus();
+  }
+
+  /** Dim cards marked "not read" and outline "clipped?" ones, in judge mode. */
+  private applyCardMarks(): void {
+    const id = 'ldg-card-marks-style';
+    let style = document.getElementById(id) as HTMLStyleElement | null;
+    const entries = currentMode() === 'judge' ? Object.entries(this.cardMarks) : [];
+    if (entries.length === 0) {
+      style?.remove();
+      return;
+    }
+    if (!style) {
+      style = document.createElement('style');
+      style.id = id;
+      document.head.append(style);
+    }
+    const sel = (tagId: string) => `.pmd-card:has(> h4.pmd-tag[data-id="${cssEscape(tagId)}"])`;
+    const rules: string[] = [];
+    const by = (m: CardMark) => entries.filter(([, v]) => v === m).map(([k]) => sel(k));
+    const unread = by('unread');
+    const clipped = by('clipped');
+    const read = by('read');
+    if (unread.length) rules.push(`${unread.join(',\n')} { opacity: 0.38; }`);
+    if (clipped.length) rules.push(`${clipped.join(',\n')} { outline: 2px dashed #d97706; outline-offset: 2px; }`);
+    if (read.length) rules.push(`${read.join(',\n')} { box-shadow: inset 3px 0 0 #16a34a; }`);
+    style.textContent = rules.join('\n');
+  }
+
+  // ── Review: PDF and coach ──
+
+  /** Print (or save as PDF) the post-round review. */
+  private printReview(): void {
+    const review = buildReview(this.store.get(), this.times);
+    const judge = currentMode() === 'judge';
+    document.querySelector('.ldg-print')?.remove();
+    const root = document.createElement('div');
+    root.className = 'ldg-print';
+    const add = (tag: string, text: string) => {
+      const e = document.createElement(tag);
+      e.textContent = text;
+      root.append(e);
+      return e;
+    };
+    add('h1', `Round review: ${this.titleEl.textContent ?? ''}`);
+    const i = this.info;
+    const meta = judge
+      ? [i.date, i.affName && `Aff: ${i.affName}`, i.negName && `Neg: ${i.negName}`, i.decision && `Decision: ${i.decision === 'aff' ? 'Aff' : 'Neg'}`]
+      : [i.date, i.side && `Side: ${i.side === 'aff' ? 'Aff' : 'Neg'}`, i.judge && `Judge: ${i.judge}`, i.result && `Result: ${i.result}`, i.speaks && `Speaks: ${i.speaks}`];
+    add('p', meta.filter(Boolean).join(' · '));
+    add('h2', 'Time used');
+    const t = document.createElement('table');
+    for (const sp of review.speeches) {
+      const tr = t.insertRow();
+      tr.insertCell().textContent = sp.id;
+      tr.insertCell().textContent = usedLabel(sp);
+    }
+    const pr = t.insertRow();
+    pr.insertCell().textContent = 'Prep';
+    pr.insertCell().textContent = `Aff ${formatClock(review.prep.aff)} · Neg ${formatClock(review.prep.neg)}`;
+    root.append(t);
+    const list = (title: string, items: Array<{ sheetName: string; speech: string; text: string; note?: string }>) => {
+      add('h2', `${title} (${items.length})`);
+      if (items.length === 0) {
+        add('p', 'Nothing.');
+        return;
+      }
+      const ul = document.createElement('ul');
+      for (const it of items) {
+        const li = document.createElement('li');
+        li.textContent = `${it.sheetName} · ${it.speech}: ${it.text}${it.note ? ` (note: ${it.note})` : ''}`;
+        ul.append(li);
+      }
+      root.append(ul);
+    };
+    list('Dropped by the Aff', review.dropsBy.aff);
+    list('Dropped by the Neg', review.dropsBy.neg);
+    if (review.reasons.length) list('Reasons for decision', review.reasons);
+    if (review.notes.length) list('Notes', review.notes);
+    if (i.notes.trim()) {
+      add('h2', judge ? 'RFD' : 'Notes');
+      const pre = add('p', i.notes);
+      pre.style.whiteSpace = 'pre-wrap';
+    }
+    document.body.append(root);
+    document.body.classList.add('ldg-printing');
+    const done = () => {
+      document.body.classList.remove('ldg-printing');
+      root.remove();
+      window.removeEventListener('afterprint', done);
+    };
+    window.addEventListener('afterprint', done);
+    window.print();
+  }
+
+  /** Save the round and show it, ready to send to a coach. */
+  private async sendToCoach(): Promise<void> {
+    if (!(await this.saveRound())) return;
+    const path = typeof this.fileHandle === 'string' ? this.fileHandle : null;
+    const electron = getElectronHost();
+    if (path && electron) {
+      try {
+        await electron.showItemInFolder(path);
+      } catch {
+        /* the toast still says where it is */
+      }
+    }
+    showToast(
+      `Send ${this.fileName ?? 'the .ledger file'} to your coach. Their notes on cells (Ctrl+Alt+M) and comments in your docs come back in the same file.`,
+      { durationMs: 7000 },
+    );
   }
 
   private scheduleJournal(): void {
@@ -786,6 +1203,8 @@ export class LedgerController {
         fileHandle: typeof this.fileHandle === 'string' ? this.fileHandle : null,
         fileName: this.fileName,
         progress: this.progress,
+        times: this.times,
+        cardMarks: this.cardMarks,
         savedAt: Date.now(),
       };
       localStorage.setItem(LS_JOURNAL, JSON.stringify(data));
@@ -801,6 +1220,8 @@ export class LedgerController {
     fileHandle: string | null;
     fileName: string | null;
     progress: RoundProgress;
+    times: RoundTimes;
+    cardMarks: Record<string, CardMark>;
     hadContent: boolean;
   } | null {
     const data = readJson<JournalData>(LS_JOURNAL);
@@ -816,6 +1237,8 @@ export class LedgerController {
         fileHandle: typeof data.fileHandle === 'string' ? data.fileHandle : null,
         fileName: typeof data.fileName === 'string' ? data.fileName : null,
         progress: normalizeProgress(data.progress),
+        times: normalizeTimes(data.times),
+        cardMarks: normalizeCardMarks(data.cardMarks),
         hadContent,
       };
     } catch (err) {
@@ -863,7 +1286,9 @@ export class LedgerController {
       result: this.info.result,
       decision: this.info.decision,
       judge: this.info.judge,
+      toolsOpen: this.panel?.isOpen() ?? false,
     });
+    this.panel?.refresh();
   }
 
   private setProgress(p: RoundProgress): void {
@@ -882,6 +1307,7 @@ export class LedgerController {
     this.info = normalizeInfo({ ...this.info, ...patch });
     this.rememberJudgeRound();
     this.markDirty();
+    if ('decision' in patch || 'result' in patch || 'affPoints' in patch || 'negPoints' in patch) this.indexRound();
   }
 
   /** Keep "your record in front of this judge" current once there's a result. */
@@ -976,12 +1402,75 @@ ${this.info.notes}` : room) : this.info.notes;
   /** Open the opponent's disclosed doc and flow its tags into their
    *  constructive column, each linked to its card. */
   private async preflowOpponent(): Promise<void> {
-    const file = await getHost().openFile({
+    const host = getHost();
+    if (host.openCaselist) {
+      const where = await promptForChoice<'caselist' | 'file'>({
+        message: `Pre-flow ${this.info.opponent || 'your opponent'}'s case`,
+        choices: [
+          { value: 'caselist', label: 'From the caselist', primary: true },
+          { value: 'file', label: 'From a file' },
+        ],
+      });
+      if (!where) return;
+      if (where === 'caselist') {
+        await this.openCaselist();
+        return;
+      }
+    }
+    const file = await host.openFile({
       filters: [{ name: "Opponent's doc", extensions: ['docx', 'cmir'] }],
     });
     if (!file) return;
+    await this.preflowFile(file.name, file.bytes, typeof file.handle === 'string' ? file.handle : null);
+  }
+
+  /** Open the caselist, at this opponent's page when Ledger knows it. */
+  private async openCaselist(): Promise<void> {
+    const host = getHost();
+    if (!host.openCaselist) return;
+    this.watchCaselist();
+    const url = caselistUrlFor(this.info.opponent);
+    if (!localStorage.getItem('ldg-caselist-seen')) {
+      localStorage.setItem('ldg-caselist-seen', '1');
+      showToast(
+        'Sign in to the caselist in its own window: Ledger never sees your password. Download an open-source doc there and Ledger offers to pre-flow it.',
+        { durationMs: 8000 },
+      );
+    }
+    await host.openCaselist(url);
+  }
+
+  private caselistWatched = false;
+  /** Set while the mode picker applies its choice (it runs the tour itself). */
+  private pickingMode = false;
+
+  /** Listen for the caselist window's downloads and page changes (once). */
+  private watchCaselist(): void {
+    if (this.caselistWatched) return;
+    const host = getHost();
+    this.caselistWatched = true;
+    host.onCaselistNavigate?.((url) => rememberPage(this.info.opponent, url));
+    host.onCaselistDownload?.((file) => void this.onCaselistDoc(file.name, file.bytes));
+  }
+
+  private async onCaselistDoc(name: string, bytes: Uint8Array): Promise<void> {
+    const choice = await promptForChoice<'preflow' | 'open'>({
+      message: `Downloaded ${name}`,
+      choices: [
+        { value: 'preflow', label: currentMode() === 'judge' ? 'Open it' : 'Pre-flow it', primary: true },
+        { value: 'open', label: 'Just open it' },
+      ],
+    });
+    if (!choice) return;
+    if (choice === 'preflow' && currentMode() !== 'judge') await this.preflowFile(name, bytes, null);
+    else await this.deps.openDocument({ name, bytes, handle: null });
+  }
+
+  /** Open an opponent's doc and flow its tags into their constructive column. */
+  private async preflowFile(name: string, bytes: Uint8Array, handle: string | null): Promise<void> {
+    const file = { name, bytes, handle };
     const before = this.deps.getActiveView();
-    await this.deps.openDocument({ name: file.name, bytes: file.bytes, handle: typeof file.handle === 'string' ? file.handle : null });
+    await this.deps.openDocument({ name: file.name, bytes: file.bytes, handle: file.handle });
     const view = this.deps.getActiveView();
     if (!view || view === before) {
       showToast("Couldn't open that doc.");
@@ -995,7 +1484,7 @@ ${this.info.notes}` : room) : this.info.notes;
     const firstEmpty = sheet.rows.findIndex((r) => isEmptyCell(r[col]));
     this.pane.select({ sheetId: sheet.id, row: Math.max(0, firstEmpty), col });
     this.flowFromView(view, true);
-    this.trackDoc(view, 'opponent', file.name, this.deps.ensureActiveDocId(), typeof file.handle === 'string' ? file.handle : null);
+    this.trackDoc(view, 'opponent', file.name, this.deps.ensureActiveDocId(), file.handle);
     this.renderBar();
   }
 
@@ -1003,12 +1492,38 @@ ${this.info.notes}` : room) : this.info.notes;
   private async pickMode(firstRun: boolean): Promise<void> {
     const picked = await modeDialog(firstRun);
     if (!picked) return;
-    settings.set('ledgerMode', picked);
+    this.pickingMode = true;
+    try {
+      settings.set('ledgerMode', picked);
+    } finally {
+      this.pickingMode = false;
+    }
     const empty = !this.store.get().sheets.some((s) => s.rows.some((r) => r.some((c) => !isEmptyCell(c))));
     if (empty) this.store.load(createFlowForMode(picked));
     this.renderBar();
     showToast(`${MODE_LABELS[picked].name}${empty ? '' : '. New rounds will use it.'}`);
     this.pane.focus();
+    this.offerRoundTour(picked);
+  }
+
+  /** The Round tour for the current mode (command bar: "Ledger: Round Tour"). */
+  roundTour(): void {
+    const mode = currentMode();
+    markModeTourSeen(mode);
+    this.setVisible(true);
+    this.renderBar();
+    window.setTimeout(() => startCustomTour(modeTourSteps(mode)), 150);
+  }
+
+  /** Once per mode: after the general UI tour if that is still to come. */
+  private offerRoundTour(mode: LedgerMode): void {
+    if (modeTourSeen(mode)) return;
+    if (uiTourRunning() || !settings.get('hasSeenUiTour')) {
+      markModeTourSeen(mode);
+      onNextUiTourEnd(() => window.setTimeout(() => this.roundTour(), 300));
+      return;
+    }
+    this.roundTour();
   }
 
   private showDocOutMenu(anchor: HTMLElement): void {
@@ -1016,7 +1531,50 @@ ${this.info.notes}` : room) : this.info.notes;
       ['Save speech doc as .docx', () => void this.saveSendReadyDoc(false)],
       ['Save as .docx without analytics', () => void this.saveSendReadyDoc(true)],
       [this.info.emailChain ? 'Copy email chain' : 'Add email chain…', () => void this.copyEmailChain()],
+      ['Disclose: copy round report', () => void this.copyDisclosure('report')],
+      ['Disclose: copy cites', () => void this.copyDisclosure('cites')],
+      ...(getHost().openCaselist ? ([['Open the caselist', () => void this.openCaselist()]] as Array<[string, () => void]>) : []),
     ]);
+  }
+
+  /** Your speech docs as disclosure: tags for the round report, tags+cites for cites. */
+  private disclosureDocs(): DisclosureDoc[] {
+    const resolver = getSpeechDocResolver();
+    const out: DisclosureDoc[] = [];
+    const seen = new Set<string>();
+    const add = (title: string, doc: PMNode) => {
+      const fallback = this.info.side === 'neg' ? 'NC' : 'AC';
+      out.push({ speech: speechFromTitle(title, out.length === 0 ? fallback : `Speech ${out.length + 1}`), cards: cardsOf(doc) });
+    };
+    for (const d of this.docs) {
+      if (d.role !== 'speech') continue;
+      const view = d.uid ? resolver.viewForUid(d.uid) : null;
+      if (view) {
+        seen.add(d.uid!);
+        add(d.title, view.state.doc);
+      } else if (d.bytes) {
+        try {
+          add(d.title, decodeDocBytes(d.bytes));
+        } catch {
+          /* not a native doc: skip it */
+        }
+      }
+    }
+    const speech = resolver.getSpeechView();
+    const uid = speech ? resolver.uidForView(speech) : null;
+    if (speech && uid && !seen.has(uid)) add(firstHeading(speech) ?? 'Speech doc', speech.state.doc);
+    return out;
+  }
+
+  private async copyDisclosure(what: 'report' | 'cites'): Promise<void> {
+    const docs = this.disclosureDocs();
+    if (docs.every((d) => d.cards.length === 0)) {
+      showToast('No cards in your speech docs yet, so there is nothing to disclose.');
+      return;
+    }
+    const text = what === 'report' ? roundReport(this.info, docs) : citesText(docs);
+    await this.copyText(text, what === 'report' ? 'Round report' : 'Cites');
+    if (getHost().openCaselist) showToast(`${what === 'report' ? 'Round report' : 'Cites'} copied. Paste it into your caselist page.`, { durationMs: 4000 });
   }
 
   /** A small dropdown under `anchor`. */
@@ -1108,15 +1666,45 @@ ${this.info.notes}` : room) : this.info.notes;
     const started = s.mode === 'speech' && s.running && !(prev && prev.running && prev.mode === 'speech');
     const stopped = prev && prev.running && prev.mode === 'speech' && !(s.running && s.mode === 'speech');
     if (started) this.onSegmentTimerStarted(s);
-    else if (stopped && this.progress.stage === 'during') {
+    if (stopped) this.recordSpeechTime(s);
+    if (prev && prev.running && (prev.mode === 'affPrep' || prev.mode === 'negPrep') && !(s.running && s.mode === prev.mode)) {
+      this.recordPrep(s);
+    }
+    if (!started && stopped && this.progress.stage === 'during') {
       // The 2AR ran out (or was stopped at the end): the round is over.
       const last = LD_ROUND.length - 1;
       if (this.progress.current === last && (s.expiredMode === 'speech' || getVisibleRemainingMs(s) <= 1000)) {
         this.setProgress(finishRound(this.progress));
         showToast(currentMode() === 'judge' ? 'Round over: record your decision.' : 'Round over: record the result.');
+        this.panel.show(currentMode() === 'judge' ? 'ballot' : 'review');
       }
     }
     this.renderBar();
+  }
+
+  /** A speech timer stopped: keep how long the current speech ran. */
+  private recordSpeechTime(s: TimerState): void {
+    const idx = this.progress.current;
+    const seg = idx >= 0 ? LD_ROUND[idx] : null;
+    if (!seg) return;
+    const remaining = s.expiredMode === 'speech' ? 0 : getVisibleRemainingMs(s) / 1000;
+    const used = Math.max(0, Math.min(seg.seconds, Math.round(seg.seconds - remaining)));
+    if (used < 1) return;
+    this.times = { ...this.times, speeches: { ...this.times.speeches, [String(idx)]: used } };
+    this.markDirty();
+  }
+
+  /** A prep clock stopped: keep how much prep each side has used. */
+  private recordPrep(s: TimerState): void {
+    const total = Math.max(0, Number(settings.get('timerPrepMinutes')) || 0) * 60;
+    if (!total) return;
+    const prep = {
+      aff: Math.max(0, Math.round(total - getPrepRemainingMs(s, 'aff') / 1000)),
+      neg: Math.max(0, Math.round(total - getPrepRemainingMs(s, 'neg') / 1000)),
+    };
+    if (prep.aff === this.times.prep.aff && prep.neg === this.times.prep.neg) return;
+    this.times = { ...this.times, prep };
+    this.markDirty();
   }
 
   private onSegmentTimerStarted(s: TimerState): void {
@@ -1137,11 +1725,13 @@ ${this.info.notes}` : room) : this.info.notes;
       return;
     }
     if (isMine(seg, this.info.side, mode)) {
-      // Your speech: make sure there's a speech doc to send to.
+      // Your speech: make sure there's a speech doc to send to, and show
+      // what's still unanswered.
       if (!getSpeechDocResolver().getSpeechView()) {
         this.deps.newSpeechDocument();
         showToast(`${seg.id}: new speech doc ready`, { durationMs: 1800 });
       }
+      if (seg.id !== 'AC') this.panel.show('speech');
       return;
     }
     // Their speech (or judging): put the cursor where you'll flow it.
@@ -1318,10 +1908,18 @@ function modeDialog(firstRun: boolean): Promise<LedgerMode | null> {
     }
     dialog.append(title, sub, cards);
     if (!firstRun) {
+      const tm = document.createElement('label');
+      tm.className = 'ldg-mode-tournament';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = settings.get('ledgerTournamentMode') === true;
+      cb.addEventListener('change', () => settings.set('ledgerTournamentMode', cb.checked));
+      tm.append(cb, document.createTextNode(' Tournament mode: bigger flow text, ribbon hidden, less background work'));
+      dialog.append(tm);
       const cancel = document.createElement('button');
       cancel.type = 'button';
       cancel.className = 'pmd-route-cancel ldg-mode-cancel';
-      cancel.textContent = 'Cancel';
+      cancel.textContent = 'Close';
       cancel.addEventListener('click', () => close(null));
       dialog.append(cancel);
     }
@@ -1364,6 +1962,8 @@ interface JournalData {
   fileHandle: string | null;
   fileName: string | null;
   progress?: RoundProgress;
+  times?: RoundTimes;
+  cardMarks?: Record<string, CardMark>;
   savedAt: number;
 }
 
@@ -1499,4 +2099,46 @@ function roundInfoDialog(info: RoundInfo): Promise<RoundInfo | null> {
     document.body.append(overlay);
     (inputs.get('tournament') as HTMLInputElement).focus();
   });
+}
+
+/** The first few meaningful words of a flow cell, for a file search. */
+export function blockQuery(text: string): string {
+  const stop = new Set(['the', 'a', 'an', 'and', 'or', 'of', 'to', 'in', 'is', 'it', 'on', 'for', 'no', 'not', 'their', 'they', 'we', 'our']);
+  const words = text
+    .replace(/^[\s→?*•\-–—\d.)]+/, '')
+    .split(/[^A-Za-z0-9']+/)
+    .filter((w) => w.length > 1 && !stop.has(w.toLowerCase()));
+  return words.slice(0, 4).join(' ');
+}
+
+/** The first heading or tag in a document, as a fallback title. */
+function firstHeading(view: EditorView): string | null {
+  let found: string | null = null;
+  view.state.doc.descendants((node) => {
+    if (found) return false;
+    if (/^(pocket|hat|block|tag|heading)/.test(node.type.name) && node.textContent.trim()) {
+      found = node.textContent.trim().slice(0, 60);
+      return false;
+    }
+    return true;
+  });
+  return found;
+}
+
+function cssEscape(s: string): string {
+  return typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(s) : s.replace(/["\\]/g, '\\$&');
+}
+
+/** A tracked doc's saved bytes (native .cmir) as a document. */
+function decodeDocBytes(bytes: Uint8Array): PMNode {
+  return parseNative(bytes).doc;
+}
+
+/** Tournament mode: a class on <html> drives the CSS (bigger flow, no ribbon). */
+function applyTournamentMode(): void {
+  const on = settings.get('ledgerTournamentMode') === true;
+  if (document.documentElement.classList.contains('ldg-tournament') === on) return;
+  document.documentElement.classList.toggle('ldg-tournament', on);
+  // Layout reads the ribbon height on resize.
+  window.dispatchEvent(new Event('resize'));
 }

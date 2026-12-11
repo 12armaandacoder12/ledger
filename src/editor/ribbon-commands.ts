@@ -4713,6 +4713,8 @@ export type RibbonCommandId =
   | 'ledgerOpenRound'
   | 'ledgerShowDrops'
   | 'ledgerToggleFlowLayout'
+  | 'ledgerRoundTour'
+  | 'ledgerToggleTournament'
   | WindowPlaceCommandId
   | 'toggleCommentsVisible'
   | 'addCommentToSelection'
@@ -5014,6 +5016,8 @@ export const RIBBON_COMMAND_IDS: RibbonCommandId[] = [
   'ledgerOpenRound',
   'ledgerShowDrops',
   'ledgerToggleFlowLayout',
+  'ledgerRoundTour',
+  'ledgerToggleTournament',
   ...WINDOW_PLACE_COMMAND_IDS,
   'toggleCommentsVisible',
   'addCommentToSelection',
@@ -5258,6 +5262,8 @@ export const RIBBON_COMMAND_LABELS: Record<RibbonCommandId, string> = {
   ledgerOpenRound: 'Open Round',
   ledgerShowDrops: 'Show Drops',
   ledgerToggleFlowLayout: 'Switch Flow Layout (Tabs / One Sheet)',
+  ledgerRoundTour: 'Ledger: Round Tour',
+  ledgerToggleTournament: 'Tournament Mode On / Off',
   ...WINDOW_PLACE_LABELS,
   toggleCommentsVisible: 'Show / Hide Comments',
   addCommentToSelection: 'Add Comment to Selection',
@@ -5505,6 +5511,8 @@ export const RIBBON_COMMAND_ALIASES: Partial<Record<RibbonCommandId, readonly st
   ledgerOpenRound: ['open flow', 'load round', 'load flow'],
   ledgerShowDrops: ['dropped arguments', 'unanswered', 'drops'],
   ledgerToggleFlowLayout: ['one big sheet', 'sheets per position', 'flow layout'],
+  ledgerRoundTour: ['tour', 'how to use ledger', 'round walkthrough', 'judge tour'],
+  ledgerToggleTournament: ['tournament', 'distraction free', 'focus mode', 'battery', 'hide ribbon'],
   arrangeWindows: ['window arranger', 'arrange for speech', 'tile windows', 'speech doc side by side', 'split screen', 'organize windows'],
   ...WINDOW_PLACE_ALIASES,
   toggleAutosave: ['enable autosave', 'disable autosave', 'turn on autosave', 'turn off autosave'],
@@ -5722,6 +5730,8 @@ export const DEFAULT_RIBBON_KEYS: Record<RibbonCommandId, string | string[]> = {
   ledgerOpenRound: '',
   ledgerShowDrops: '',
   ledgerToggleFlowLayout: '',
+  ledgerRoundTour: '',
+  ledgerToggleTournament: '',
   // Move / Snap Window: unbound too — the OS usually owns Win+Arrow and
   // Ctrl+Fn+Arrow, so users pick chords that fit their platform.
   ...WINDOW_PLACE_DEFAULT_KEYS,
@@ -6031,6 +6041,8 @@ export interface RibbonContext {
   ledgerOpenRound: () => void;
   ledgerShowDrops: () => void;
   ledgerToggleFlowLayout: () => void;
+  ledgerRoundTour: () => void;
+  ledgerToggleTournament: () => void;
   /** Move / Snap Window: place THIS OS window on its display (desktop
    *  only; acts on the window in the three-pane workspace too). One
    *  hook for all 23 commands — the request says which. */
@@ -6285,6 +6297,8 @@ const DEFAULT_RIBBON_CONTEXT: RibbonContext = {
   ledgerOpenRound: () => {},
   ledgerShowDrops: () => {},
   ledgerToggleFlowLayout: () => {},
+  ledgerRoundTour: () => {},
+  ledgerToggleTournament: () => {},
   placeWindow: () => {},
   openShortcutsReference: () => {},
   toggleCommentsVisible: () => {},
@@ -6649,6 +6663,18 @@ function commandFor(id: RibbonCommandId, ctx: RibbonContext): Command {
       return (_state, dispatch) => {
         if (!dispatch) return true;
         ctx.ledgerToggleFlowLayout();
+        return true;
+      };
+    case 'ledgerRoundTour':
+      return (_state, dispatch) => {
+        if (!dispatch) return true;
+        ctx.ledgerRoundTour();
+        return true;
+      };
+    case 'ledgerToggleTournament':
+      return (_state, dispatch) => {
+        if (!dispatch) return true;
+        ctx.ledgerToggleTournament();
         return true;
       };
     case 'arrangeWindows':

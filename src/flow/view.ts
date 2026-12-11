@@ -49,6 +49,12 @@ export interface FlowPaneHost {
   onShowDrops?(): void;
   /** Ctrl+T: add a custom autocomplete shortcut. */
   onAddAutocomplete?(): void;
+  /** Ctrl+Shift+F: search your evidence for this cell's text. */
+  onFindBlock?(text: string): void;
+  /** Ctrl+Shift+A: run the answer check for the current speech. */
+  onAnswerCheck?(): void;
+  /** A one-line status message (e.g. why a key did nothing). */
+  onMessage?(text: string): void;
 }
 
 interface Pos {
@@ -446,15 +452,40 @@ export class FlowPane {
     const td = this.cellEls.get(k);
     if (!td) return;
     const cell: Cell = s.rows[r]?.[c] ?? { text: '' };
-    const sig = `${cell.text}\u0000${cell.bold ? 1 : 0}${cell.status ?? ''}${cell.link ? cell.link.headingId : ''}`;
+    const sig = `${cell.text}\u0000${cell.bold ? 1 : 0}${cell.status ?? ''}${cell.link ? cell.link.headingId : ''}\u0000${cell.cx ? 1 : 0}${cell.reason ? 1 : 0}${cell.note ?? ''}`;
     if (this.cellSigs.get(k) === sig) return;
     this.cellSigs.set(k, sig);
     td.classList.toggle('lf-bold', !!cell.bold);
     td.classList.toggle('lf-dropped', cell.status === 'dropped');
     td.classList.toggle('lf-extended', cell.status === 'extended');
+    td.classList.toggle('lf-cx', !!cell.cx);
+    td.classList.toggle('lf-reason', !!cell.reason);
+    td.classList.toggle('lf-noted', !!cell.note);
     const text = el('span', 'lf-text');
     text.textContent = cell.text;
     const children: Node[] = [text];
+    if (cell.cx || cell.reason || cell.note) {
+      const marks = el('span', 'lf-marks');
+      if (cell.cx) {
+        const m = el('span', 'lf-mark lf-mark-cx');
+        m.textContent = s.kind === 'cx' ? '★' : '?';
+        m.title = s.kind === 'cx' ? 'Use in speech' : 'Asked about in CX';
+        marks.append(m);
+      }
+      if (cell.reason) {
+        const m = el('span', 'lf-mark lf-mark-reason');
+        m.textContent = '⚖';
+        m.title = 'Reason for decision';
+        marks.append(m);
+      }
+      if (cell.note) {
+        const m = el('span', 'lf-mark lf-mark-note');
+        m.textContent = '✎';
+        m.title = cell.note;
+        marks.append(m);
+      }
+      children.push(marks);
+    }
     if (cell.link) {
       const link = cell.link;
       const a = el('button', 'lf-link');
@@ -845,7 +876,22 @@ export class FlowPane {
           this.store.redo();
           return true;
         case 'e':
-          this.store.toggleStatus(this.selection(), 'extended');
+          this.extendSelection();
+          return true;
+        case 'q':
+          this.cxSelection();
+          return true;
+        case 'v':
+          this.store.toggleFlag(this.selection(), 'reason');
+          return true;
+        case 'f': {
+          const text = this.store.getCell(this.active)?.text.trim() ?? '';
+          if (text) this.host.onFindBlock?.(text);
+          else this.host.onMessage?.('Pick a cell with an argument on it to search your files for a block.');
+          return true;
+        }
+        case 'a':
+          this.host.onAnswerCheck?.();
           return true;
         case 'Delete':
         case 'Backspace': {
@@ -859,7 +905,61 @@ export class FlowPane {
         }
       }
     }
+    if (e.altKey && !e.shiftKey && k === 'm') {
+      void this.editNote();
+      return true;
+    }
     return false;
+  }
+
+  /**
+   * Ctrl+Shift+E. With a speech running to the right of the selection on the
+   * same side, carry each argument forward into it ("→ text", card link kept).
+   * Otherwise toggle the "extended" mark as before.
+   */
+  private extendSelection(): void {
+    const sheet = this.store.sheet(this.active.sheetId);
+    const sel = this.selection().filter((r) => !isEmptyCell(this.store.getCell(r)));
+    const target = sheet && this.currentSpeech ? sheet.columns.findIndex((c) => c.id === this.currentSpeech) : -1;
+    const fits =
+      sheet && target >= 0 && sel.length > 0 && sel.every((r) => r.col < target && sheet.columns[r.col]!.side === sheet.columns[target]!.side);
+    if (!fits) {
+      this.store.toggleStatus(this.selection(), 'extended');
+      return;
+    }
+    // Bottom-up, so rows inserted for one extension don't shift the next.
+    let last: CellRef | null = null;
+    for (const ref of [...sel].sort((a, b) => b.row - a.row || a.col - b.col)) last = this.store.extendForward(ref, target) ?? last;
+    if (last && sel.length === 1) this.select(last);
+  }
+
+  /** Ctrl+Shift+Q: queue a CX question, or on the CX sheet mark an answer "use in speech". */
+  private cxSelection(): void {
+    const sheet = this.store.sheet(this.active.sheetId);
+    if (!sheet) return;
+    const sel = this.selection().filter((r) => !isEmptyCell(this.store.getCell(r)));
+    if (sel.length === 0) return;
+    if (sheet.kind === 'cx') {
+      this.store.toggleFlag(sel, 'cx');
+      return;
+    }
+    let n = 0;
+    for (const ref of sel) {
+      if (this.store.getCell(ref)?.cx) continue;
+      if (this.store.addCxQuestion(ref)) n++;
+    }
+    this.host.onMessage?.(n ? `Added ${n} question${n === 1 ? '' : 's'} to the CX sheet` : 'Already on the CX sheet');
+  }
+
+  /** Ctrl+Alt+M: add or edit the note on the active cell. */
+  private async editNote(): Promise<void> {
+    const ref = { ...this.active };
+    const cell = this.store.getCell(ref);
+    const ask = this.host.prompt ?? ((m: string, i: string) => Promise.resolve(window.prompt(m, i)));
+    const next = await ask(cell?.note ? 'Edit the note on this cell (empty to remove)' : 'Note on this cell', cell?.note ?? '');
+    if (next === null) return;
+    this.store.setNote(ref, next);
+    this.focus();
   }
 
   private jumpToEdge(dRow: number, dCol: number, extend: boolean): void {

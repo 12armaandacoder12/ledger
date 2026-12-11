@@ -143,6 +143,8 @@ describe('openParadigm', () => {
       negName: '',
       decision: '',
       emailChain: '',
+      affPoints: '',
+      negPoints: '',
     });
     const aside = panel.openParadigm('Logan Brook');
     await flush();

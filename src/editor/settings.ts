@@ -1163,6 +1163,9 @@ export interface Settings {
   newSpeechDocInSpeechSlot: boolean;
   /** Ledger: flow layout. false = one tab per position, true = one big sheet. */
   ledgerFlowSingleSheet: boolean;
+  /** Ledger tournament mode: bigger flow text, ribbon hidden, background
+   *  file indexing paused. */
+  ledgerTournamentMode: boolean;
   /** Ledger: who is using it. '' until picked on first run. */
   ledgerMode: '' | 'trad' | 'circuit' | 'judge';
   /** Three-pane: the first document opened (or created with New) in the
@@ -2034,6 +2037,7 @@ const DEFAULTS: Settings = {
   // Ledger: new speech docs go straight to the speech side (no slot question mid-round).
   newSpeechDocInSpeechSlot: true,
   ledgerFlowSingleSheet: false,
+  ledgerTournamentMode: false,
   ledgerMode: '',
   autoMarkSpeechSlotDoc: false,
   displaySizes: { ...DEFAULT_DISPLAY_SIZES },
@@ -2582,6 +2586,16 @@ export const SETTING_METADATA: SettingMeta[] = [
     category: 'general',
     section: 'Flow',
     aliases: ['flow layout', 'one big sheet', 'sheets per position', 'flow tabs', 'single sheet'],
+  },
+  {
+    key: 'ledgerTournamentMode',
+    label: 'Tournament mode',
+    description:
+      'For rounds: bigger flow text, the ribbon hidden, and file indexing paused to save battery. Turn it off after the tournament.',
+    kind: 'toggle',
+    category: 'general',
+    section: 'Flow',
+    aliases: ['tournament', 'distraction free', 'focus mode', 'battery', 'big flow'],
   },
   {
     key: 'ledgerMode',
@@ -5228,6 +5242,7 @@ function sanitize(s: Settings): Settings {
         : 50,
     newSpeechDocInSpeechSlot: s.newSpeechDocInSpeechSlot === true,
     ledgerFlowSingleSheet: s.ledgerFlowSingleSheet === true,
+    ledgerTournamentMode: s.ledgerTournamentMode === true,
     ledgerMode: s.ledgerMode === 'trad' || s.ledgerMode === 'circuit' || s.ledgerMode === 'judge' ? s.ledgerMode : '',
     autoMarkSpeechSlotDoc: s.autoMarkSpeechSlotDoc === true,
     displaySizes: sanitizeDisplaySizes(s.displaySizes),
